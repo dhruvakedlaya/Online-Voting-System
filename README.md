@@ -1,41 +1,48 @@
-## Online Voting System
+# Online Voting System
 
-[![License](https://img.shields.io/github/license/nikunjpansari/Voting-System)](LICENSE)
+## Introduction
+This is a comprehensive Java Swing-based desktop application designed for conducting secure online voting for elections, surveys, or polls. It features a complete end-to-end voting process including voter registration, secure authentication, voting enforcement, an administration panel, and real-time result visualization.
 
-# Introduction
-This is a Java-based Online Voting System application. It provides a platform for conducting online voting for various purposes such as elections, surveys, or polls. The system allows users to register, log in, cast votes, and view the results.
+## Key Features
+- **Voter Registration & Authentication:** Secure login using a unique Voter ID and Password.
+- **Strict One-Vote Enforcement:** Ensures each voter can only cast their vote once.
+- **Live Email Confirmations:** Automatically sends a confirmation email to the voter upon successfully casting a vote.
+- **Hidden Admin Dashboard:** Silently access the admin panel via the standard login screen to manage the election without normal users knowing.
+  - Create, Update, and Delete Voting Panels.
+  - Create, Update, and Delete Candidates and assign them to specific panels.
+- **Real-Time Results Module:** Visualize live vote counts using graphical Pie Charts and Bar Graphs.
 
-# Features
-- User registration and login
-- Secure authentication and authorization
-- Creating and managing voting events
-- Casting votes for candidates or options
-- Real-time vote counting and result display
-- Admin dashboard for managing users and voting events
-- Secure data storage and privacy protection
+## Technologies Used
+- **Frontend / GUI:** Java Swing & AWT
+- **Backend Core:** Java SE
+- **Database Access:** JDBC (Java Database Connectivity)
+- **Database Management:** MySQL
+- **Email Services:** JavaMail API
 
-# Technologies Used
-- Java
-- Spring Framework
-- Hibernate ORM
-- MySQL
-- HTML/CSS
-- JavaScript
+## Steps to Set-Up
 
-# Installation
-1. Clone the repository:
-   ```bash
-   git clone https://github.com/nikunjpansari/Voting-System.git
+1. **Database Setup:** 
+   - Ensure you have MySQL running locally on port `3306` with the username `root` and password `root`.
+   - Run the SQL script located in `database file/voting_mysql.sql` to create the `voting` database and seed the initial tables (Voter, Candidate, Admin, Result, etc.).
+2. **Compile the Project:** 
+   - Open the source code directory in your designated IDE (Eclipse, IntelliJ IDEA, etc.) or compile it via the command line. Ensure you have the `mysql-connector-java` jar in your classpath.
+3. **Run the Application:** 
+   - Start the main client application by running `Login.java` located in the `source code/Client Side/` folder.
 
-# Steps to set-up
+## Usage Guide
 
-1.  Set up the MySQL database by executing the SQL scripts in the database directory.
-2.  Open the project in your favorite Java IDE.
-3.  Update the database configuration in src/main/resources/application.properties with your MySQL database credentials.
-4.  Build and run the application.
+- **Voters:**
+  - Launch `Login.java`.
+  - Click on **Register** to create a new Voter ID.
+  - Log in with your new **Voter ID** and **Password**.
+  - Select your preferred candidate and cast your vote dynamically.
 
-#  Usage
--  Access the application by visiting http://localhost:8080 in your web browser.
--  Register a new user account or log in with existing credentials.
--  Create a voting event or participate in existing ones.
--  Cast your vote and view the real-time results.
+- **Administrator:**
+  - Launch `Login.java`.
+  - Enter the default administrative credentials:
+    - **Voter ID:** `ADMIN2026`
+    - **Password:** `admin@123`
+  - The system will secretly intercept the login and open the full **Administration Control Panel** where you can safely manage the active elections.
+
+- **Results & Reporting:**
+  - Launch `ResultGate.java` from the `source code/Result Modul/` folder to securely analyze live election outcomes visualized as Bar Graphs and Pie Charts.

@@ -1,171 +1,147 @@
-/***************************************************************************************
-*	Class: Digital Reading , Result GUI
-*	Project: On Line Voting System
-*   Language: JAVA.
-*	Year: 2007-2008
-*
-*	Use this project module for Used in the show the result in any OnLine vcoting system purposes.
-*	The Result Can be show accourding its value ie hear result will show accourding to voting.
-*	Feel free to distribute and re-distribute this project.
-*	Feel free to add new features.
-*	Suggestions are welcomed.
-*
-*	Redistribution and use in source and binary forms, with or
-*	without modification, are permitted provided that the following
-*	conditions are met:
-*
-*   Feature: 
-*	-the Code is Reusuable.
-*   -the Code is Readable.
-*	You acknowledge that Software is not designed
-*	intended for use in the design, construction, operation or
-*	maintenance of any nuclear facility.
-*   
-******************************************************************************************/
-
-
-
-
-
-
 import java.awt.*;
 import java.util.Map;
-import java.util.TreeMap;
+import java.util.LinkedHashMap;
 import java.awt.event.*;
 import javax.swing.*;
 import java.util.*;
-import java.lang.*;
+import java.sql.*;
 
+/**
+ * DigitalReadings — Tabular view of live election results.
+ * Vote data loaded from the Result table in MySQL (not hardcoded).
+ */
 public class DigitalReadings extends JFrame {
 
-	private Map<String,Integer> pieData;
-	
-	public DigitalReadings() {
-		pieData = new TreeMap<String,Integer>();
-		initializeData();
-		buildWindow();
-		
-		         
-	}
-	// To Initialize the Object
-	protected void initializeData() {
-		pieData.put("BJP",170);
-		pieData.put("Congress", 270);
-		pieData.put("Shivsena", 370);
-		pieData.put("BSP", 470);
-		pieData.put("Others", 870);
-	}
-	
-	/**
-	 * Put all the code,which builds the GUI here..
-	 *
-	 */
-	protected void buildWindow() {
-		
-	     addWindowListener(new WindowAdapter()
-           {
-               public void windowClosing(WindowEvent e)
-                 {
-                        System.exit(0);
-                 }
-           });
-                
-   		 setTitle("DigitalReadings");
-         setSize(800,600);
-         setVisible(true);
+    public DigitalReadings() {
+        ResultAccessUtil.checkAndBlock(null);
+        buildWindow();
     }
-	
-	/**
-	 * This method should draw the pie based on the pie data.
-	 * Calculate total number of voted from the PieData map,
-	 * Calculate the % of vote each party has got.
-	 * Calculate how to transform this data into  the data which can be displayed in Pie.
-	 * I.E. 50% means 0.5*360 = 180 degree and so on..
-	 * @param g
-	 */
-	  	int Tvotes ;
-	  	double percentage;
-	  	int Vote1,Vote,Iangle=90;
-	  	int color1=150,color2=45,color3=115,X_axixs=220,Y_axis=300;
-	  	protected void drawPie(final Graphics g) 
-	 	{    
-	 		
-	 		Set<String> keySet = pieData.keySet();
-	     	Iterator<String> keyIterator = keySet.iterator();
-	    	while(keyIterator.hasNext()) 						//To Get the Total Number Of Votes 
-	    	{    
-	        	String partyName = keyIterator.next();
-	       		pieData.get(partyName);
-	       		Vote1 = pieData.get(partyName);
-	       		Tvotes=Tvotes+Vote1;							//Formula For Total Number of Votes
-	      	}	
-	     		     
-	     
-	     Set<String> keySet1 = pieData.keySet();
-	     Iterator<String> keyIterator1 = keySet1.iterator();
-	     while(keyIterator1.hasNext()) 							//To Calculate the Degrees & Draw the Pie Diagram.
-	     {    
-	     	double Tvotes2=(double)Tvotes;
-    	   	String partyName1 = keyIterator1.next();
-	       	pieData.get(partyName1);							//For Accessing the Partyname from Mapped Set
-	       	System.out.println(partyName1);
-	       	
-	       	Vote = pieData.get(partyName1);						//For Accessing the Votes of Parties from Mapped Set
-	       	System.out.println("Vote \t" +Vote);
-	       	System.out.println("Total Votes \t" +Tvotes2);		
-	       	
-	       	percentage=(Vote/Tvotes2)*100;						//To Calculate the Percentage of Votes.
-	       	System.out.println("Percentage \t" +percentage);
-	       	
-	       	double deg1=(percentage/100)*360;					//To Calculate the Degrees from Percentage of Votes.
-	        int degree1=(int) deg1;
-	       	System.out.println("DEGREE \t\t"+degree1);
-	       	
-	       	Color color4=new Color(color1,color2,color3);
-	 		g.setColor(color4);
-	 		
-	 		Font font=new Font("ArialBlack",Font.ITALIC,20);
-	 		g.setFont(font);
-	 		String Votes=" "+Vote;
-	 		g.drawString(Votes,350,Y_axis);
-	 	    String per =" "+percentage;
-	 	    g.drawString(per,450,Y_axis);
-	 	    
-	 		g.drawString(partyName1,X_axixs,Y_axis);				//For Printing the Party Names of Respective Pie-Diagram. 
-	 		Y_axis=Y_axis+40;
-	 		                                                                                                              
-	 	    
-		    
-		    /*g.fillArc(300,200,201,201,Iangle,degree1);			//For Drawing the Pie Diagram of Respective Political Parties.
-		    Iangle=Iangle+degree1;
-	        
-	        color1=color1+25;									//For Filling the Pie-Diagram with Different Colors Shades.
-	        color2=color2+25;
-	        color3=color3+25;*/
-	        
-	        System.out.println("\n\n");
-	     }
-	     
-	     String label="* DIGITAL-READINGS *";
-	     Font font=new Font("ArialBlack",Font.ITALIC,30);
-	     g.drawRect(30,60,700,500);
- 		 g.setColor(Color.black);
- 		 g.drawString("PARTIES",220,260);
-	 	 g.drawString("VOTES",350,260);
-	 	 g.drawString("PERCENTAGES",450,260);
-	 	 g.setFont(font);
-	 	 g.drawString(label,280,150);
-	 	 
-	 	 
-	 }
-	
-	public void paint(final Graphics g) {
-		drawPie(g);
-	}
-	
-	public static void main(String []args) {
-		new DigitalReadings();
-	}
-	
-	
+
+    protected void buildWindow() {
+        addWindowListener(new WindowAdapter() {
+            public void windowClosing(WindowEvent e) { dispose(); }
+        });
+        setTitle("Digital Readings — Live Results");
+        setSize(800, 600);
+
+        getContentPane().add(new DigitalPanel());
+        setVisible(true);
+    }
+
+    public static void main(String[] args) {
+        new DigitalReadings();
+    }
+}
+
+// ──────────────────────────────────────────────────────────────────────────────
+class DigitalPanel extends JPanel {
+
+    private Map<String, Integer> voteData;
+    private int totalVotes = 0;
+
+    DigitalPanel() {
+        voteData = new LinkedHashMap<>();
+        loadFromDatabase();
+        setBackground(Color.WHITE);
+    }
+
+    /** Load live vote counts from Result table. */
+    protected void loadFromDatabase() {
+        try {
+            Class.forName("com.mysql.cj.jdbc.Driver");
+            Connection con = DriverManager.getConnection(
+                "jdbc:mysql://localhost:3306/voting", "root", "root");
+            Statement stmt = con.createStatement();
+            ResultSet rs   = stmt.executeQuery(
+                "SELECT candidate_Name, vote_count FROM Result ORDER BY vote_count DESC");
+            while (rs.next()) {
+                int votes = rs.getInt("vote_count");
+                voteData.put(rs.getString("candidate_Name"), votes);
+                totalVotes += votes;
+            }
+            con.close();
+        } catch (Exception e) {
+            System.out.println("DigitalReadings DB Error: " + e.getMessage());
+            voteData.put("No Data", 0);
+        }
+    }
+
+    // ── Drawing ────────────────────────────────────────────────────────────────
+    public void paint(Graphics g) {
+        super.paint(g);
+        Graphics2D g2 = (Graphics2D) g;
+        g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+
+        // Title
+        g2.setColor(new Color(0, 102, 0));
+        g2.setFont(new Font("Arial", Font.BOLD, 22));
+        g2.drawString("DIGITAL READINGS — LIVE RESULTS", 130, 70);
+
+        // Separator line
+        g2.setColor(Color.LIGHT_GRAY);
+        g2.fillRect(40, 80, 720, 2);
+
+        // Column headers
+        g2.setColor(new Color(50, 50, 50));
+        g2.setFont(new Font("Arial", Font.BOLD, 15));
+        g2.drawString("RANK", 60,  125);
+        g2.drawString("PARTY / CANDIDATE", 160, 125);
+        g2.drawString("VOTES", 430, 125);
+        g2.drawString("PERCENTAGE", 540, 125);
+        g2.drawString("STATUS", 670, 125);
+
+        g2.setColor(Color.LIGHT_GRAY);
+        g2.fillRect(40, 132, 720, 1);
+
+        // Rows
+        int rowY    = 165;
+        int rank    = 1;
+        boolean winnerDone = false;
+
+        for (Map.Entry<String, Integer> entry : voteData.entrySet()) {
+            String party = entry.getKey();
+            int    votes = entry.getValue();
+            double pct   = totalVotes > 0 ? (votes * 100.0 / totalVotes) : 0;
+
+            // Alternate row background
+            if (rank % 2 == 0) {
+                g2.setColor(new Color(245, 250, 245));
+                g2.fillRect(40, rowY - 20, 720, 30);
+            }
+
+            // Highlight winner (rank 1)
+            if (rank == 1 && !winnerDone) {
+                g2.setColor(new Color(255, 255, 200));
+                g2.fillRect(40, rowY - 20, 720, 30);
+                winnerDone = true;
+            }
+
+            g2.setColor(Color.BLACK);
+            g2.setFont(new Font("Arial", Font.PLAIN, 14));
+            g2.drawString(String.valueOf(rank),     60,  rowY);
+            g2.drawString(party,                    160, rowY);
+            g2.drawString(String.valueOf(votes),    430, rowY);
+            g2.drawString(String.format("%.1f%%", pct), 540, rowY);
+
+            // Status
+            if (rank == 1) {
+                g2.setColor(new Color(0, 140, 0));
+                g2.setFont(new Font("Arial", Font.BOLD, 14));
+                g2.drawString("WINNER", 670, rowY);
+            } else {
+                g2.setColor(Color.DARK_GRAY);
+                g2.setFont(new Font("Arial", Font.PLAIN, 13));
+                g2.drawString("—", 670, rowY);
+            }
+
+            rowY += 35;
+            rank++;
+        }
+
+        // Footer
+        g2.setColor(Color.DARK_GRAY);
+        g2.setFont(new Font("Arial", Font.ITALIC, 13));
+        g2.drawString("Total Votes Cast: " + totalVotes, 60, rowY + 20);
+        g2.drawString("Results declared at 8:00 PM — Election Day", 60, rowY + 40);
+    }
 }

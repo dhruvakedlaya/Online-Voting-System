@@ -1,92 +1,198 @@
 import java.awt.*;
 import java.awt.event.*;
 import javax.swing.*;
+import java.sql.*;
 
-class InvalidPasswordException extends Exception
-{}
+/**
+ * Login — Voter Login Screen
+ *
+ * Authentication uses Voter ID + Password (NOT name).
+ * After login:
+ *  - If has_voted = 1  → inform user they already voted, exit.
+ *  - If has_voted = 0  → open VotingClient (client.java) to cast vote.
+ */
+public class Login extends JFrame implements ActionListener {
 
-public class Login extends JFrame implements ActionListener
-{
-        JLabel name, pass;
-        JTextField nameText;
-        JPasswordField passText;
-        JButton login, end;
-        static int attempt=0;
+    private JLabel         idLabel, passLabel;
+    private JTextField     voterIdField;
+    private JPasswordField passField;
+    private JButton        loginBtn, registerBtn, exitBtn;
 
-        public Login()
-        {
-                name = new JLabel("Name:",JLabel.RIGHT);
-                pass = new JLabel("Password:",JLabel.RIGHT);
+    private Connection con;
+    private Statement  stmt;
 
-                nameText = new JTextField(20);
-                passText = new JPasswordField(20);
+    public Login() {
+        super("Online Voting System — Login");
+        getConnection();
+        buildUI();
+        setSize(460, 300);
+        setLocationRelativeTo(null);
+        setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+        setResizable(false);
+        setVisible(true);
+    }
 
-                login = new JButton("Login");
-                end = new JButton("End");
+    // ── DB connection ──────────────────────────────────────────────────────────
+    private void getConnection() {
+        try {
+            Class.forName("com.mysql.cj.jdbc.Driver");
+            con  = DriverManager.getConnection(
+                       "jdbc:mysql://localhost:3306/voting", "root", "root");
+            stmt = con.createStatement();
+        } catch (Exception e) {
+            JOptionPane.showMessageDialog(null,
+                "Database connection failed:\n" + e.getMessage(),
+                "DB Error", JOptionPane.ERROR_MESSAGE);
+        }
+    }
 
-                login.addActionListener(this);
-                end.addActionListener(this);
+    // ── UI construction ────────────────────────────────────────────────────────
+    private void buildUI() {
+        JPanel mainPanel = new JPanel(new BorderLayout());
 
-                Container c = getContentPane();
-                c.setLayout(new GridLayout(3,2));
-                c.add(name);
-                c.add(nameText);
-                c.add(pass);
-                c.add(passText);
-                c.add(login);
-                c.add(end);
+        // Title bar
+        JPanel titlePanel = new JPanel();
+        titlePanel.setBackground(new Color(0, 102, 0));
+        titlePanel.setBorder(BorderFactory.createEmptyBorder(18, 20, 18, 20));
+        JLabel title = new JLabel("ONLINE VOTING SYSTEM", JLabel.CENTER);
+        title.setFont(new Font("Arial", Font.BOLD, 20));
+        title.setForeground(Color.WHITE);
+        titlePanel.add(title);
+        mainPanel.add(titlePanel, BorderLayout.NORTH);
 
-                setTitle("Login Check");
-                setSize(400,200);
-                setLocation((800-400)/2,(600-165)/2);
-                pack();
-                setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-                setVisible(true);
+        // Form
+        JPanel formPanel = new JPanel(new GridLayout(2, 2, 12, 15));
+        formPanel.setBorder(BorderFactory.createEmptyBorder(25, 50, 10, 50));
+
+        idLabel = new JLabel("Voter ID:");
+        idLabel.setFont(new Font("Arial", Font.BOLD, 14));
+        voterIdField = new JTextField(20);
+        voterIdField.setFont(new Font("Arial", Font.PLAIN, 14));
+
+        passLabel = new JLabel("Password:");
+        passLabel.setFont(new Font("Arial", Font.BOLD, 14));
+        passField = new JPasswordField(20);
+        passField.setFont(new Font("Arial", Font.PLAIN, 14));
+
+        // Allow Enter key on password field to trigger login
+        passField.addActionListener(this);
+        passField.setActionCommand("LOGIN_ENTER");
+
+        formPanel.add(idLabel);    formPanel.add(voterIdField);
+        formPanel.add(passLabel);  formPanel.add(passField);
+        mainPanel.add(formPanel, BorderLayout.CENTER);
+
+        // Buttons
+        JPanel btnPanel = new JPanel(new FlowLayout(FlowLayout.CENTER, 15, 12));
+        loginBtn    = new JButton("Login");
+        registerBtn = new JButton("Register");
+        exitBtn     = new JButton("Exit");
+
+        for (JButton b : new JButton[]{loginBtn, registerBtn, exitBtn}) {
+            b.setFont(new Font("Arial", Font.BOLD, 13));
+            b.addActionListener(this);
+            btnPanel.add(b);
+        }
+        loginBtn.setBackground(new Color(0, 122, 0));
+        loginBtn.setForeground(Color.WHITE);
+        loginBtn.setOpaque(true);
+
+        mainPanel.add(btnPanel, BorderLayout.SOUTH);
+        getContentPane().add(mainPanel);
+    }
+
+    // ── Action handling ────────────────────────────────────────────────────────
+    public void actionPerformed(ActionEvent ae) {
+
+        if (ae.getSource() == exitBtn) {
+            System.exit(0);
         }
 
-        public void actionPerformed(ActionEvent ae)
-        {
-                JButton btn = (JButton)ae.getSource();
-                if(btn == end)
-                {
-                        System.exit(0);
+        if (ae.getSource() == registerBtn) {
+            dispose();
+            new Register();
+            return;
+        }
+
+        // Login button OR Enter key on password field
+        if (ae.getSource() == loginBtn || "LOGIN_ENTER".equals(ae.getActionCommand())) {
+
+            String voterId  = voterIdField.getText().trim();
+            String password = new String(passField.getPassword()).trim();
+
+            if (voterId.isEmpty() || password.isEmpty()) {
+                JOptionPane.showMessageDialog(this,
+                    "Please enter your Voter ID and Password.",
+                    "Login", JOptionPane.WARNING_MESSAGE);
+                return;
+            }
+
+            // ── Silent admin check (no visual indication to voters) ─────────
+            if (isAdminLogin(voterId, password)) {
+                dispose();
+                SwingUtilities.invokeLater(() -> new AdminPanel());
+                return;
+            }
+
+            try {
+                String sql =
+                    "SELECT voter_id, full_name, email, has_voted FROM Voter "
+                    + "WHERE voter_id='" + voterId + "' AND password='" + password + "'";
+                ResultSet rs = stmt.executeQuery(sql);
+
+                if (!rs.next()) {
+                    JOptionPane.showMessageDialog(this,
+                        "Invalid Voter ID or Password.\nPlease try again.",
+                        "Login Failed", JOptionPane.ERROR_MESSAGE);
+                    passField.setText("");
+                    voterIdField.requestFocus();
+                    return;
                 }
-                if(btn == login)
-                {
-                        try
-                        {
-                                String user = nameText.getText();
-                                String pass = new String(passText.getPassword());
-                                if(user.compareTo(pass)==0)
-                                {
-                                        JOptionPane.showMessageDialog(null,"Login Successful","Login",JOptionPane.INFORMATION_MESSAGE);
-                                        System.exit(0);
-                                }
-                                else
-                                {
-                                        throw new InvalidPasswordException();
-                                }
-                        }
-                        catch(Exception e)
-                        {
-                                attempt++;
-                                JOptionPane.showMessageDialog(null,"Login Failed","Login",JOptionPane.ERROR_MESSAGE);
-                                nameText.setText("");
-                                passText.setText("");
-                                nameText.requestFocus();
-                                if(attempt == 3)
-                                {
-                                        JOptionPane.showMessageDialog(null,"3 Attempts Over","Login",JOptionPane.ERROR_MESSAGE);
-                                        System.exit(0);
-                                }
-                        }
-                }                
-        }
 
-        public static void main(String args[])
-        {
-                new Login();
+                int    hasVoted  = rs.getInt("has_voted");
+                String fullName  = rs.getString("full_name");
+                String email     = rs.getString("email");
+
+                // ── Already voted check ─────────────────────────────────────
+                if (hasVoted == 1) {
+                    JOptionPane.showMessageDialog(this,
+                        "You have already cast your vote.\n\n"
+                        + "Only ONE vote per voter is allowed.\n"
+                        + "Thank you for participating in the election!",
+                        "Vote Already Registered", JOptionPane.INFORMATION_MESSAGE);
+                    System.exit(0);
+                    return;
+                }
+
+                // ── Proceed to voting ───────────────────────────────────────
+                dispose();
+                new client(voterId, fullName, email);
+
+            } catch (SQLException e) {
+                JOptionPane.showMessageDialog(this,
+                    "Database error:\n" + e.getMessage(),
+                    "DB Error", JOptionPane.ERROR_MESSAGE);
+            }
         }
+    }
+
+    /**
+     * Silently checks if the given credentials belong to an admin.
+     * Returns true if admin, false otherwise (including on DB errors).
+     * This method deliberately produces NO output or dialog on failure.
+     */
+    private boolean isAdminLogin(String id, String pass) {
+        try {
+            ResultSet rs = stmt.executeQuery(
+                "SELECT admin_id FROM Admin "
+                + "WHERE admin_id='" + id + "' AND password='" + pass + "'");
+            return rs.next();
+        } catch (SQLException e) {
+            return false;   // Admin table missing or error → treat as non-admin
+        }
+    }
+
+    public static void main(String[] args) {
+        SwingUtilities.invokeLater(() -> new Login());
+    }
 }
-
-

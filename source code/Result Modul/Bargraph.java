@@ -1,208 +1,148 @@
-/***************************************************************************************
-*	Class: Bargraph , ServerSideGUI
-*	Project: On Line Voting System
-*   Language: JAVA.
-*	Year: 2007-2008
-*
-*	Use this project module for Used in the show the result in any OnLine vcoting system purposes.
-*	The Result Can be show accourding its value ie hear result will show accourding to voting.
-*	Feel free to distribute and re-distribute this project.
-*	Feel free to add new features.
-*	Suggestions are welcomed.
-*
-*	Redistribution and use in source and binary forms, with or
-*	without modification, are permitted provided that the following
-*	conditions are met:
-*
-*   Feature: 
-*	-the Code is Reusuable.
-*   -the Code is Readable.
-*	You acknowledge that Software is not designed
-*	intended for use in the design, construction, operation or
-*	maintenance of any nuclear facility.
-*   
-******************************************************************************************/
-
-
-
-
-
 import java.awt.*;
 import java.util.Map;
 import java.util.TreeMap;
 import java.awt.event.*;
 import javax.swing.*;
 import java.util.*;
-import java.lang.*;
+import java.sql.*;
 
+/**
+ * Bargraph — Bar chart of live election results.
+ * Vote data loaded from the Result table in MySQL (not hardcoded).
+ */
 class Bargraph extends JFrame {
-		
-		BuildBarGraph  bargraph;
- 	    public Bargraph() {
 
-		 buildWindow();
-		}
-	 protected void buildWindow() {
-		
-	    Container con=getContentPane();
-		bargraph=new BuildBarGraph();
-		
-	     addWindowListener(new WindowAdapter()
-           {
-               public void windowClosing(WindowEvent e)
-                 {
-                        System.exit(0);
-                 }
-           });
-         con.add(bargraph);   
-   		 setTitle("BAR-CHART");
-         setSize(800,600);
-         setVisible(true);
+    BuildBarGraph bargraph;
+
+    public Bargraph() {
+        ResultAccessUtil.checkAndBlock(null);
+        buildWindow();
     }
-    public static void main(String []args) {
-		new Bargraph();
-	}
-    
-}	
-/*****************************************************************************************/
-	
-	class BuildBarGraph extends JPanel 
-	{
- 	private Map<String,Integer> pieData;
-		
-	  	 BuildBarGraph()
-	   	{
-	  	   pieData = new TreeMap<String,Integer>();
-	       initializeData();
-	       setBackground(Color.white);
-        }
-        
-/*************** To Initialize the Object ***********************************************/
-	  	
-	  	protected void initializeData() {
-		pieData.put("BJP",270);
-		pieData.put("Congress",150);
-		pieData.put("Shivsena", 245);
-		pieData.put("BSP",200);
-		pieData.put("Others", 110);
-     	}
-			
-    
-	
-/*****************************************************************************************
-	 * This method should draw the pie based on the pie data.
-	 * Calculate total number of voted from the PieData map,
-	 * Calculate the % of vote each party has got.
-	 * Calculate how to transform this data into  the data which can be displayed in Pie.
-	 * I.E. 50% means 0.5*360 = 180 degree and so on..
-	 * @param g
-*******************************************************************************************/
-	  
-	  	int Tvotes ;
-	  	double percentage;
-	  	int Vote1,Vote,Iangle =90,n = 0;
-	  	int color1 =20,color2 =25,color3 = 50,X_axixs = 100,Y_axixs = 300;
-	  	public void paintComponent(Graphics g)
-	 	{    
-	 	    
-	 		super.paintComponents(g);
-	 		Set<String> keySet = pieData.keySet();
-	     	Iterator<String> keyIterator = keySet.iterator();
-	     	
-/******************************To Get the Total Number Of Votes ************************/
-	    	
-	    	while(keyIterator.hasNext()) 						
-	    	{    
-	        	String partyName = keyIterator.next();
-	       		pieData.get(partyName);
-	       		Vote1 = pieData.get(partyName);
-	       		
-/*************************Formula For Total Number of Votes******************************/
-	       		
-	       		Tvotes=Tvotes+Vote1;							
-	      	}	
-	     		     
-	     
-	     Set<String> keySet1 = pieData.keySet();
-	     Iterator<String> keyIterator1 = keySet1.iterator();
-	     
-/***************************To Calculate the Degrees.************************************/
-	     
-	     while(keyIterator1.hasNext()) 							
-	     {    
-	     	double Tvotes2=(double)Tvotes;
-    	   	String partyName1 = keyIterator1.next();
-    	   	
-/**************************For Accessing the Partyname from Mapped Set*******************/
-	       
-	       	pieData.get(partyName1);							
-	       	System.out.println(partyName1);
-	       	
-/**************************For Accessing the Votes of Parties from Mapped Set*******************/
 
-	       	Vote = pieData.get(partyName1);	
-	       	System.out.println("Vote \t" +Vote);
-	       	System.out.println("Total Votes \t" +Tvotes2);
-	       			
-/*************************To Calculate the Percentage of Votes.****************************/						
-	       	
-	       	percentage=(Vote/Tvotes2)*100;
-	       	System.out.println("Percentage \t" +percentage);
-	       	
-/**************************To Calculate the Degrees from Percentage of Votes.*****************/	
-	       	
-	       	double deg1=(percentage/100)*360;				
-	        int degree1=(int) deg1;
-	       	System.out.println("DEGREE \t\t"+degree1);
-	       	
-	       	
-	       		n=n+1;
-	       	if(n==1)
-	       		g.setColor(Color.BLACK);
-	       		if(n==2)
-	       		g.setColor(Color.BLUE);
-	       		if(n==3)
-	       		g.setColor(Color.CYAN);
-	       		if(n==4)
-	       		g.setColor(Color.DARK_GRAY);
-	       		if(n==5)
-	       		g.setColor(Color.RED);
-	       		if(n==6)
-	       		g.setColor(Color.PINK);
-	       		if(n==6)
-	       		g.setColor(Color.PINK);
-	       		if(n==7)
-	       		g.setColor(Color.ORANGE);
-	       		
-	    	  if(n>7)
-	       	  {
-	       	Color color4=new Color(color1,color2,color3);
-	 		g.setColor(color4);
-			}
-	       	
-	       	
-/**********************For Printing the Party Names of Respective Pie-Diagram.***************/	
-	 		
-	 		g.drawString(partyName1,X_axixs,520);
-	 				
-/**********************For Filling the Bar-Diagram with Different Colors Shades.**************/	 		
-	 	
-	 		g.fillRect(X_axixs,500-Vote,50,Vote);			
-		    X_axixs=X_axixs+80;
-		            
-	        color1=color1+25;									
-	        color2=color2+25;
-	        color3=color3+25;
-	        
-	        System.out.println("\n\n");
-	     }
-	     
-	     String label="BAR-CHART";
-	     Font font=new Font("ArialBlack",Font.ITALIC,20);
-	     g.drawRect(30,60,700,500);
- 		 g.setColor(Color.black);
- 		 g.setFont(font);
-	 	 g.drawString(label,320,100);
-	 	 
-	 }/* End of paint Component Method */
- }/* End of BuildBarGraph classs*/
+    protected void buildWindow() {
+        Container con = getContentPane();
+        bargraph = new BuildBarGraph();
+        addWindowListener(new WindowAdapter() {
+            public void windowClosing(WindowEvent e) { dispose(); }
+        });
+        con.add(bargraph);
+        setTitle("BAR-CHART — Live Results");
+        setSize(800, 600);
+        setVisible(true);
+    }
+
+    public static void main(String[] args) {
+        new Bargraph();
+    }
+}
+
+// ──────────────────────────────────────────────────────────────────────────────
+class BuildBarGraph extends JPanel {
+
+    private Map<String, Integer> voteData;
+
+    BuildBarGraph() {
+        voteData = new LinkedHashMap<>();
+        loadFromDatabase();
+        setBackground(Color.WHITE);
+    }
+
+    /** Load live vote counts from Result table. */
+    protected void loadFromDatabase() {
+        try {
+            Class.forName("com.mysql.cj.jdbc.Driver");
+            Connection con = DriverManager.getConnection(
+                "jdbc:mysql://localhost:3306/voting", "root", "root");
+            Statement stmt = con.createStatement();
+            ResultSet rs   = stmt.executeQuery(
+                "SELECT candidate_Name, vote_count FROM Result ORDER BY candidate_Name");
+            while (rs.next()) {
+                voteData.put(rs.getString("candidate_Name"), rs.getInt("vote_count"));
+            }
+            con.close();
+        } catch (Exception e) {
+            System.out.println("Bargraph DB Error: " + e.getMessage());
+            voteData.put("No Data", 0);
+        }
+    }
+
+    // ── Drawing ────────────────────────────────────────────────────────────────
+    private static final Color[] COLORS = {
+        new Color(31, 119, 180),   // blue
+        new Color(255, 127, 14),   // orange
+        new Color(44, 160, 44),    // green
+        new Color(214, 39, 40),    // red
+        new Color(148, 103, 189),  // purple
+        new Color(140, 86, 75),    // brown
+        new Color(227, 119, 194)   // pink
+    };
+
+    public void paintComponent(Graphics g) {
+        super.paintComponent(g);
+        Graphics2D g2 = (Graphics2D) g;
+        g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+
+        int total = 0;
+        for (int v : voteData.values()) total += v;
+        int maxVotes = voteData.values().stream().mapToInt(Integer::intValue).max().orElse(1);
+        if (maxVotes == 0) maxVotes = 1;
+
+        // Chart area bounds
+        int chartLeft = 60, chartBottom = 490, chartTop = 100, chartRight = 750;
+        int chartHeight = chartBottom - chartTop;
+        int barCount    = voteData.size();
+        int barWidth    = Math.min(80, (chartRight - chartLeft) / Math.max(barCount, 1) - 20);
+
+        // Title
+        g2.setColor(Color.BLACK);
+        g2.setFont(new Font("Arial", Font.BOLD, 18));
+        g2.drawString("BAR-CHART — LIVE RESULTS", 230, 60);
+
+        // Axes
+        g2.setColor(Color.DARK_GRAY);
+        g2.drawLine(chartLeft, chartTop, chartLeft, chartBottom);
+        g2.drawLine(chartLeft, chartBottom, chartRight, chartBottom);
+
+        // Y-axis label
+        g2.setFont(new Font("Arial", Font.PLAIN, 11));
+        g2.drawString("Votes", 5, (chartTop + chartBottom) / 2);
+
+        int x = chartLeft + 30;
+        int colorIdx = 0;
+
+        for (Map.Entry<String, Integer> entry : voteData.entrySet()) {
+            String party = entry.getKey();
+            int    votes = entry.getValue();
+
+            int barHeight = (int) ((votes * (double) chartHeight) / maxVotes);
+            int barY      = chartBottom - barHeight;
+
+            // Bar fill
+            Color c = COLORS[colorIdx % COLORS.length];
+            g2.setColor(c);
+            g2.fillRect(x, barY, barWidth, barHeight);
+
+            // Bar border
+            g2.setColor(c.darker());
+            g2.drawRect(x, barY, barWidth, barHeight);
+
+            // Vote count above bar
+            g2.setColor(Color.BLACK);
+            g2.setFont(new Font("Arial", Font.BOLD, 13));
+            g2.drawString(String.valueOf(votes), x + barWidth / 2 - 10, barY - 5);
+
+            // Party name below bar
+            g2.setFont(new Font("Arial", Font.PLAIN, 12));
+            g2.drawString(party, x + barWidth / 2 - g2.getFontMetrics().stringWidth(party) / 2,
+                          chartBottom + 18);
+
+            x += barWidth + 20;
+            colorIdx++;
+        }
+
+        // Total votes
+        g2.setColor(Color.DARK_GRAY);
+        g2.setFont(new Font("Arial", Font.ITALIC, 12));
+        g2.drawString("Total Votes Cast: " + total, chartLeft, chartBottom + 40);
+    }
+}

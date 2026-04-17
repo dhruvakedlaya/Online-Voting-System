@@ -1,700 +1,239 @@
-import java.net.*;
-import java.io.*;
-import java.lang.*;
-import java.sql.*;
-
-import java.awt.Font;
-import javax.swing.BorderFactory;
-import javax.swing.Box;
-import javax.swing.BoxLayout;
-import javax.swing.JFrame;
-import javax.swing.JLabel;
-import javax.swing.JMenu;
-import javax.swing.JMenuBar;
-import javax.swing.JPanel;
-import java.sql.*;
 import java.awt.*;
 import java.awt.event.*;
 import javax.swing.*;
-import java.lang.*;
-import java.util.*;
-import java.lang.String;
-import java.io.*;
+import java.sql.*;
+import java.util.ArrayList;
 
-class save implements Serializable
-{
-	String VoterName,VoterDsc,VoterInfo;
-}
+/**
+ * client — Voting UI
+ *
+ * Launched by Login.java after successful authentication.
+ * Loads candidates LIVE from the database (Candidate table).
+ * Enforces one-vote-only:
+ *   - On vote: updates Result table + sets Voter.has_voted = 1
+ *   - Sends email confirmation via EmailUtil
+ *   - Disables all Vote buttons immediately after one click
+ *   - After OK dialog → exits
+ *
+ * If user logs in again later, Login.java blocks them before this screen.
+ */
+class client extends JFrame implements ActionListener {
 
-class CandidateTemp  implements Serializable
-{
-	String CandName[]=new String[20];
-	String CandDesc[]=new String[20];
-	int rec;
-}
+    private String voterId, voterName, voterEmail;
 
-class SecureVote implements Serializable
-{
-	String VoteCandName;
-	String VotePanelName;
-	int Votecnt;
-}
+    private Connection con;
+    private Statement  stmt;
 
-class client extends JFrame implements ActionListener
+    private ArrayList<JButton> voteButtons    = new ArrayList<>();
+    private ArrayList<String>  candidateNames = new ArrayList<>();
+    private boolean            voted          = false;   // extra in-session guard
 
-{
-      private JMenu mnuFiles;
-      private JMenuBar menubar;
-     protected JPanel highPanel,mainpanel;
-     JLabel Ipname,passlbl;
-  
-   private JMenuItem mnuConnect;
-   private JMenuItem mnuAbt;
-   private JMenuItem mnuExit;
-	private JDialog dia,diaconfig;
-private JTextField dtxtHost,iconfig,hostad, dtxtIp ;
-JButton cmdConnect,NextBtn;
-    String storepanelName; 
-    String g1[]=new String[20];
-    int GlobalRecCnt,CanVoteCnt=0;
-    	String g2[]=new String[20];
-    	
-    	
-    	private static Socket socket;
-        private static InputStream in;
-        private static 	ObjectInputStream ois;
-        private static  OutputStream out;
-	    private static  ObjectOutputStream oos;
-			    
-    
-     public client(String s1,String s2,String s3,String a[],String b[],int noOfRecGet)
-     {
-    for(int v=0;v<20;v++)
-    {
-    g1[v]=a[v];
-    g2[v]=b[v];	
+    // ── Constructor ────────────────────────────────────────────────────────────
+    public client(String voterId, String voterName, String voterEmail) {
+        super("Online Voting System — Cast Your Vote");
+        this.voterId    = voterId;
+        this.voterName  = voterName;
+        this.voterEmail = voterEmail;
+
+        getConnection();
+        buildUI();
+
+        setSize(720, 580);
+        setLocationRelativeTo(null);
+        setDefaultCloseOperation(JFrame.DO_NOTHING_ON_CLOSE);
+        addWindowListener(new WindowAdapter() {
+            public void windowClosing(WindowEvent e) {
+                int r = JOptionPane.showConfirmDialog(null,
+                    "Are you sure you want to exit without voting?",
+                    "Exit", JOptionPane.YES_NO_OPTION);
+                if (r == JOptionPane.YES_OPTION) System.exit(0);
+            }
+        });
+        setVisible(true);
     }
-    storepanelName=s1;
-    GlobalRecCnt=noOfRecGet;
-    
-     setTitle("Client Frame");
-	 setSize(800,600);
-	 buildframe(s1,s2,s3);
-     pack();
-	 setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-     setupMenuBar();
-     //dialogsini();
-	 //setUpToolbar();
-     setVisible(true);
-     
-     }
-     protected void setupMenuBar(){
-     	
-           //set menubar
-           menubar=new JMenuBar();
-           setJMenuBar(menubar);
-           //add menu in menubar
- 	 	  
-		   mnuFiles = new JMenu("Files");
-	       mnuFiles.setMnemonic('F');
-           //add menuitem in menubar
-           
-           mnuConnect=new JMenuItem("Connect..");
- 	 	   mnuConnect.setMnemonic('C');
- 	 	   mnuConnect.addActionListener(this);
- 	 	   mnuFiles.add(mnuConnect);
- 	 	   
-           mnuAbt=new JMenuItem("About");
- 	 	   mnuAbt.addActionListener(this);
- 	 	   mnuAbt.setMnemonic('A');
- 	 	   mnuFiles.add(mnuAbt);
- 	 	   
-           mnuExit=new JMenuItem("Exit");
- 	 	   mnuExit.addActionListener(this);
- 	       mnuExit.setMnemonic('E');
- 	       mnuFiles.add(mnuExit);
-          menubar.add(mnuFiles);
- 	       
-           }
-     
-     protected void buildframe(String Panelname,String PanelDesc,String PanelInfo){
-     	
-      highPanel = new JPanel();
-      highPanel.setLayout(new BorderLayout());
-      mainpanel=new JPanel();
-      mainpanel.setLayout(new BoxLayout(mainpanel,BoxLayout.Y_AXIS));
-      
-      JButton next=new JButton("NEXT");
-           
-      mainpanel.add(createClientPanel(Panelname,PanelDesc,PanelInfo,next));
-      validate();
-      mainpanel.add(Box.createVerticalStrut(20));
-	  highPanel.add("North",mainpanel);
-      getContentPane().add(highPanel);
-     
-     }
-      protected  JPanel createClientPanel(String text,String des,String des2,JButton next) {
-      	
-      //System.out.println("Yes Enter in");
-       
-       JPanel Cpanel=new JPanel();
-       Cpanel.setLayout(new BorderLayout());
-       Cpanel.setBorder(BorderFactory.createEtchedBorder());
-       
-       
-       JPanel firstLinePanel=new JPanel();
-       
-       JPanel buttonPanel=new JPanel();
-       
-       buttonPanel.setLayout(new FlowLayout());
 
-       firstLinePanel.setLayout(new BoxLayout(firstLinePanel, BoxLayout.Y_AXIS));
-       firstLinePanel.add(Box.createHorizontalStrut(10));
-             
-       JLabel label1 = new JLabel(text,JLabel.LEFT);
-	   label1.setFont(new Font("TimesNewRoman", Font.BOLD, 15));
-	   firstLinePanel.add(label1);
-	   firstLinePanel.add(Box.createVerticalStrut(5));
-
-       JLabel label2 = new JLabel(des,JLabel.LEFT);
-	   label2.setFont(new Font("TimesNewRoman", 0, 15));
-       firstLinePanel.add(label2);
-       firstLinePanel.add(Box.createVerticalStrut(5));
-       
-       JLabel detail1=new JLabel(des2,JLabel.LEFT);
-	   detail1.setFont(new Font("TimesNewRoman", 0, 15));
-       firstLinePanel.add(detail1);
-       
-       buttonPanel.add(Box.createHorizontalStrut(5));
-       
-       NextBtn=new JButton();
-         
-       NextBtn=next;
-       NextBtn.addActionListener(this);
-        buttonPanel.add(next);
-        buttonPanel.add(Box.createHorizontalStrut(10));
-       
-    
-       
-	      
-        Cpanel.add("West",firstLinePanel);
-        Cpanel.add("South",buttonPanel);
-        return Cpanel;
-         
+    // ── DB connection ──────────────────────────────────────────────────────────
+    private void getConnection() {
+        try {
+            Class.forName("com.mysql.cj.jdbc.Driver");
+            con  = DriverManager.getConnection(
+                       "jdbc:mysql://localhost:3306/voting", "root", "root");
+            stmt = con.createStatement();
+        } catch (Exception e) {
+            JOptionPane.showMessageDialog(null,
+                "Database connection failed: " + e.getMessage(),
+                "DB Error", JOptionPane.ERROR_MESSAGE);
         }
-      protected void dialogsini() {
-      	
-         Container con = getContentPane();
-		 con.setLayout(null);
-         //connect dialogs
-         dia = new JDialog(this, "Connect..", true);
-		 dia.getContentPane().setLayout(null);
-         // dia.setLayout(new BorderLayout());
-         passlbl = new JLabel("Host Name:");
-		 passlbl.setFont(new Font("Tahoma",Font.BOLD, 11));
-         passlbl.setBounds(36, 60, 152, 30);
-         dtxtHost = new JTextField();
-		 dtxtHost.setFont(new Font("Tahoma", 0,11));
-         dtxtHost.setBounds(107, 36, 148, 19);
-         Ipname = new JLabel("IP");
-		 Ipname.setFont(new Font("Tahoma", Font.BOLD,11));
-         Ipname.setBounds(36, 40, 72, 17);
-         dtxtIp = new JTextField();
-		 dtxtIp.setFont(new Font("Tahoma", 0, 11));
-         dtxtIp.setBounds(107, 67, 148, 19);
-         cmdConnect = new JButton("Connect");
-		 cmdConnect.setBounds(100, 90, 88, 25);
-         dia.setSize(285,165);
-         dia.getContentPane().add(cmdConnect);
-		 dia.getContentPane().add(passlbl);
-		 dia.getContentPane().add(dtxtHost);
-	     dia.getContentPane().add(Ipname);
-		 dia.getContentPane().add(dtxtIp);
-         dia.setLocation((800-285)/2,(600-165)/2);
-		 cmdConnect.addActionListener(this);
-         }
-         
-     public void actionPerformed(ActionEvent ae) {
-     	
-   if(ae.getSource()==mnuExit){
-         int ai= JOptionPane.showConfirmDialog(null, "Are you sure you want to exit?", " Client Model", JOptionPane.YES_NO_OPTION);
-		 if(ai==0)
-		 System.exit(0);
-		 }
-         //About
-		if(ae.getSource()==mnuAbt) {
-		String msg ;
-		msg = "Feel free to distribute and re-distribute this Open Source project.\n";
-		msg += "Use this project at your educational purposes.\n\n";
-		msg += "Developed using New I/O technologies and doing voting\n\n";
-		JOptionPane.showMessageDialog(null, msg, " Client", JOptionPane.INFORMATION_MESSAGE );
-		}
-		
-		
-		if(ae.getSource()==mnuConnect)
-            dia.show();
+    }
 
-		/*String user = dtxtHost.getText();
-        //String pass = dtxtIp.getText();
-          //    if(ae.getSource()==cmdConnect){
-           //if(user.compareTo(pass)==0)
-            //{
-            JOptionPane.showMessageDialog(null,"Wait For server is connected ","Login",JOptionPane.INFORMATION_MESSAGE);
-		   mainpanel.setVisible(true);
-		    }
-	    else
-             JOptionPane.showMessageDialog(null, "LOGIN FAILD", "Client", JOptionPane.ERROR_MESSAGE);
-        }*/
-        
-        if(ae.getSource() == NextBtn)
-        {
-       CandVoting CV = new CandVoting(g1,g2,GlobalRecCnt);
-        }
-        
+    // ── UI construction ────────────────────────────────────────────────────────
+    private void buildUI() {
+        JPanel mainPanel = new JPanel(new BorderLayout());
 
+        // ── Header ─────────────────────────────────────────────────────────
+        JPanel headerPanel = new JPanel(new BorderLayout());
+        headerPanel.setBackground(new Color(0, 102, 0));
+        headerPanel.setBorder(BorderFactory.createEmptyBorder(14, 20, 14, 20));
 
-     }
-     
-  
- /////////////////////////////////////////////////////////////////
-//////////////////////////////////////////////////////////////// 
+        JLabel lTitle = new JLabel("CAST YOUR VOTE", JLabel.LEFT);
+        lTitle.setFont(new Font("Arial", Font.BOLD, 20));
+        lTitle.setForeground(Color.WHITE);
 
- class CandVoting  extends JFrame implements ActionListener
- {
- 	int p=0;
-     JButton Vote1[]=new JButton[10];
-     String cname[]=new String[10];
-      
- 	 CandVoting(String name[], String dsc[],int y)
- 	{
-     setTitle("Voting Frame");
-	 setSize(800,600);
-	 VoterFrame(name,dsc,y);
-     pack();
-	// setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-     setVisible(true);
- 	}
- 	
-   protected void VoterFrame(String name[],String Desc[],int r){
-     	
-      highPanel = new JPanel();
-      highPanel.setLayout(new BorderLayout());
-      mainpanel=new JPanel();
-      mainpanel.setLayout(new BoxLayout(mainpanel,BoxLayout.Y_AXIS));
-      	
-   // JButton Vote1[]=new JButton[10];
-       for(int x=0;x<r;x++)
-       {
-       
-       JButton Vote=new JButton("Vote");   
-      mainpanel.add(createClientPanelVote(name[x],Desc[x],Vote));
-      validate();
-       }
-      mainpanel.add(Box.createVerticalStrut(20));
-	  highPanel.add("North",mainpanel);
-      getContentPane().add(highPanel);
-     
-     }
-      protected  JPanel createClientPanelVote(String text,String des,JButton Vote2) {
-      	
-      //System.out.println("Yes Enter in");
-       
-       JPanel Cpanel=new JPanel();
-       Cpanel.setLayout(new BorderLayout());
-       Cpanel.setBorder(BorderFactory.createEtchedBorder());
-       
-       
-       JPanel firstLinePanel=new JPanel();
-       
-       JPanel buttonPanel=new JPanel();
-       
-       buttonPanel.setLayout(new FlowLayout());
+        JLabel lVoter = new JLabel(voterName + "  |  ID: " + voterId, JLabel.RIGHT);
+        lVoter.setFont(new Font("Arial", Font.PLAIN, 13));
+        lVoter.setForeground(new Color(200, 255, 200));
 
-       firstLinePanel.setLayout(new BoxLayout(firstLinePanel, BoxLayout.Y_AXIS));
-       firstLinePanel.add(Box.createHorizontalStrut(10));
-      
-        cname[p]=text;
-        
-          
-       JLabel label1 = new JLabel(text,JLabel.LEFT);
-	   label1.setFont(new Font("TimesNewRoman", Font.BOLD, 15));
-	   firstLinePanel.add(label1);
-	   firstLinePanel.add(Box.createVerticalStrut(5));
+        headerPanel.add(lTitle, BorderLayout.WEST);
+        headerPanel.add(lVoter, BorderLayout.EAST);
+        mainPanel.add(headerPanel, BorderLayout.NORTH);
 
-       JLabel label2 = new JLabel(des,JLabel.LEFT);
-	   label2.setFont(new Font("TimesNewRoman", 0, 15));
-       firstLinePanel.add(label2);
-       firstLinePanel.add(Box.createVerticalStrut(5));
-       
-        buttonPanel.add(Box.createHorizontalStrut(5));
-         buttonPanel.add(Vote2);
-        Vote2.addActionListener(this);
-       Vote1[p]=Vote2;
-      // NextBtn=new JButton();
-       p++;
-       //NextBtn=next;
-       
-      // Vote[p].setText("vote");
-       
-        
-        buttonPanel.add(Box.createHorizontalStrut(10));
-       
-       
-	      
-        Cpanel.add("West",firstLinePanel);
-        Cpanel.add("East",buttonPanel);
-        return Cpanel;
-         
-        }
-       public void actionPerformed(ActionEvent ae) {
-        	
-        	if(ae.getSource()==Vote1[0])
-        	{
-        	
-        	
-        		CanVoteCnt++;
-        		System.out.println("Vote is secured");
-        	    
-        	        		
-        		SecureVote sv=new SecureVote();
-        		
-        		sv.VoteCandName=cname[0];
-        		sv.VotePanelName=storepanelName;
-        		sv.Votecnt=CanVoteCnt;
-        		
-        		System.out.println("Candidate name="+sv.VoteCandName);
-        		
-        		System.out.println("Panel name="+sv.VotePanelName);
-        		System.out.println("Cnt no="+sv.Votecnt);
-        		
-        		try {
-        		 
-        	      //  Socket socket1=new Socket("127.0.0.1",8765);
-        		
-        	//OutputStream out1=socket1.getOutputStream();
-			 //   ObjectOutputStream oos1 =new ObjectOutputStream(out1);
-			    
-			  System.out.println("Vote is  11111not secured");
-			    oos.writeObject(sv);
-			  // 	 System.out.println("Vote is  11111not secured");
-			   //oos1.flush();
-			   // socket.close();
-			   //  socket1.close();
-			   JOptionPane.showMessageDialog(null, "Your vote has been Registered", " Client", JOptionPane.INFORMATION_MESSAGE ); 
-			    System.exit(0);	
-        		}
-        	catch(Exception e)
-        		{
-        				System.out.println(e);	
-        			System.out.println("Vote is  not secured");	
-        		}
-        	    
-        	//	System.out.println("Vote is Register");
-        		
-        	}
-        	
-        	
-        		if(ae.getSource()==Vote1[1])
-        	{
-        	
-        	
-        		CanVoteCnt++;
-        		System.out.println("Vote is secured");
-        	    
-        	        		
-        		SecureVote sv=new SecureVote();
-        		
-        		sv.VoteCandName=cname[1];
-        		sv.VotePanelName=storepanelName;
-        		sv.Votecnt=CanVoteCnt;
-        		
-        		System.out.println("Candidate name="+sv.VoteCandName);
-        		
-        		System.out.println("Panel name="+sv.VotePanelName);
-        		System.out.println("Cnt no="+sv.Votecnt);
-        		
-        		try {
-        		 
-        	      //  Socket socket1=new Socket("127.0.0.1",8765);
-        		
-        	//OutputStream out1=socket1.getOutputStream();
-			 //   ObjectOutputStream oos1 =new ObjectOutputStream(out1);
-			    
-			  System.out.println("Vote is  11111not secured");
-			    oos.writeObject(sv);
-			  // 	 System.out.println("Vote is  11111not secured");
-			   //oos1.flush();
-			   // socket.close();
-			   //  socket1.close(); 
-			    JOptionPane.showMessageDialog(null, "Your vote has been Registered", "  Client", JOptionPane.INFORMATION_MESSAGE ); 
-			    System.exit(0);		
-        		}
-        	catch(Exception e)
-        		{
-        				System.out.println(e);	
-        			System.out.println("Vote is  not secured");	
-        		}
-        	    
-        	//	System.out.println("Vote is Register");
-        		
-        	}
-        	
-        		if(ae.getSource()==Vote1[2])
-        	{
-        	
-        	
-        		CanVoteCnt++;
-        		System.out.println("Vote is secured");
-        	    
-        	        		
-        		SecureVote sv=new SecureVote();
-        		
-        		sv.VoteCandName=cname[2];
-        		sv.VotePanelName=storepanelName;
-        		sv.Votecnt=CanVoteCnt;
-        		
-        		System.out.println("Candidate name="+sv.VoteCandName);
-        		
-        		System.out.println("Panel name="+sv.VotePanelName);
-        		System.out.println("Cnt no="+sv.Votecnt);
-        		
-        		try {
-        		 
-        	      //  Socket socket1=new Socket("127.0.0.1",8765);
-        		
-        	//OutputStream out1=socket1.getOutputStream();
-			 //   ObjectOutputStream oos1 =new ObjectOutputStream(out1);
-			    
-			  System.out.println("Vote is  11111not secured");
-			    oos.writeObject(sv);
-			  // 	 System.out.println("Vote is  11111not secured");
-			   //oos1.flush();
-			   // socket.close();
-			   //  socket1.close();
-			   JOptionPane.showMessageDialog(null, "Your vote has been Registered", " Client", JOptionPane.INFORMATION_MESSAGE ); 
-			    System.exit(0);	
-        		}
-        	catch(Exception e)
-        		{
-        				System.out.println(e);	
-        			System.out.println("Vote is  not secured");	
-        		}
-        	    
-        	//	System.out.println("Vote is Register");
-        		
-        	}
-        	
-        	
-        		if(ae.getSource()==Vote1[3])
-        	{
-        	
-        	
-        		CanVoteCnt++;
-        		System.out.println("Vote is secured");
-        	    
-        	        		
-        		SecureVote sv=new SecureVote();
-        		
-        		sv.VoteCandName=cname[3];
-        		sv.VotePanelName=storepanelName;
-        		sv.Votecnt=CanVoteCnt;
-        		
-        		System.out.println("Candidate name="+sv.VoteCandName);
-        		
-        		System.out.println("Panel name="+sv.VotePanelName);
-        		System.out.println("Cnt no="+sv.Votecnt);
-        		
-        		try {
-        		 
-        	      //  Socket socket1=new Socket("127.0.0.1",8765);
-        		
-        	//OutputStream out1=socket1.getOutputStream();
-			 //   ObjectOutputStream oos1 =new ObjectOutputStream(out1);
-			    
-			  System.out.println("Vote is  11111not secured");
-			    oos.writeObject(sv);
-			  // 	 System.out.println("Vote is  11111not secured");
-			   //oos1.flush();
-			   // socket.close();
-			   //  socket1.close(); 
-			    JOptionPane.showMessageDialog(null, "Your vote has been Registered", " Client", JOptionPane.INFORMATION_MESSAGE ); 
-			    System.exit(0);		
-        		}
-        	catch(Exception e)
-        		{
-        				System.out.println(e);	
-        			System.out.println("Vote is  not secured");	
-        		}
-        	    
-        	//	System.out.println("Vote is Register");
-        		
-        	}
-        	
-        		if(ae.getSource()==Vote1[4])
-        	{
-        	
-        	
-        		CanVoteCnt++;
-        		System.out.println("Vote is secured");
-        	    
-        	        		
-        		SecureVote sv=new SecureVote();
-        		
-        		sv.VoteCandName=cname[4];
-        		sv.VotePanelName=storepanelName;
-        		sv.Votecnt=CanVoteCnt;
-        		
-        		System.out.println("Candidate name="+sv.VoteCandName);
-        		
-        		System.out.println("Panel name="+sv.VotePanelName);
-        		System.out.println("Cnt no="+sv.Votecnt);
-        		
-        		try {
-        		 
-        	      //  Socket socket1=new Socket("127.0.0.1",8765);
-        		
-        	//OutputStream out1=socket1.getOutputStream();
-			 //   ObjectOutputStream oos1 =new ObjectOutputStream(out1);
-			    
-			  System.out.println("Vote is  11111not secured");
-			    oos.writeObject(sv);
-			  // 	 System.out.println("Vote is  11111not secured");
-			   //oos1.flush();
-			   // socket.close();
-			   //  socket1.close();
-			   JOptionPane.showMessageDialog(null, "Your vote has been Registered", " Client", JOptionPane.INFORMATION_MESSAGE ); 
-			    System.exit(0);	
-        		}
-        	catch(Exception e)
-        		{
-        				System.out.println(e);	
-        			System.out.println("Vote is  not secured");	
-        		}
-        	    
-        	//	System.out.println("Vote is Register");
-        		
-        	}
-        	
-        	
-        		if(ae.getSource()==Vote1[5])
-        	{
-        	
-        	
-        		CanVoteCnt++;
-        		System.out.println("Vote is secured");
-        	    
-        	        		
-        		SecureVote sv=new SecureVote();
-        		
-        		sv.VoteCandName=cname[5];
-        		sv.VotePanelName=storepanelName;
-        		sv.Votecnt=CanVoteCnt;
-        		
-        		System.out.println("Candidate name="+sv.VoteCandName);
-        		
-        		System.out.println("Panel name="+sv.VotePanelName);
-        		System.out.println("Cnt no="+sv.Votecnt);
-        		
-        		try {
-        		 
-        	      //  Socket socket1=new Socket("127.0.0.1",8765);
-        		
-        	//OutputStream out1=socket1.getOutputStream();
-			 //   ObjectOutputStream oos1 =new ObjectOutputStream(out1);
-			    
-			  System.out.println("Vote is  11111not secured");
-			    oos.writeObject(sv);
-			  // 	 System.out.println("Vote is  11111not secured");
-			   //oos1.flush();
-			   // socket.close();
-			   //  socket1.close(); 
-			    JOptionPane.showMessageDialog(null, "Your vote has been Registered", " Client", JOptionPane.INFORMATION_MESSAGE ); 
-			    System.exit(0);		
-        		}
-        	catch(Exception e)
-        		{
-        				System.out.println(e);	
-        			System.out.println("Vote is  not secured");	
-        		}
-        	    
-        	//	System.out.println("Vote is Register");
-        		
-        	}
-        	
-        		
+        // ── Candidates Panel ───────────────────────────────────────────────
+        JPanel candidatesPanel = new JPanel();
+        candidatesPanel.setLayout(new BoxLayout(candidatesPanel, BoxLayout.Y_AXIS));
+        candidatesPanel.setBackground(Color.WHITE);
+        candidatesPanel.setBorder(BorderFactory.createEmptyBorder(12, 20, 12, 20));
+
+        JLabel instruction = new JLabel(
+            "Select your candidate and click VOTE. Your vote is FINAL and cannot be changed.");
+        instruction.setFont(new Font("Arial", Font.ITALIC, 13));
+        instruction.setForeground(new Color(180, 0, 0));
+        instruction.setBorder(BorderFactory.createEmptyBorder(0, 0, 14, 0));
+        candidatesPanel.add(instruction);
+
+        // Load candidates from Candidate table
+        try {
+            ResultSet rs = stmt.executeQuery(
+                "SELECT candidate_Name, candidate_Dsc FROM Candidate ORDER BY candidate_Name");
+
+            while (rs.next()) {
+                String name = rs.getString("candidate_Name");
+                String dsc  = rs.getString("candidate_Dsc");
+                candidateNames.add(name);
+
+                // ── Row panel for this candidate ────────────────────────────
+                JPanel row = new JPanel(new BorderLayout(10, 0));
+                row.setBackground(Color.WHITE);
+                row.setBorder(BorderFactory.createCompoundBorder(
+                    BorderFactory.createLineBorder(new Color(200, 200, 200), 1),
+                    BorderFactory.createEmptyBorder(12, 14, 12, 14)));
+                row.setMaximumSize(new Dimension(Integer.MAX_VALUE, 75));
+
+                JPanel infoPanel = new JPanel(new GridLayout(2, 1, 0, 4));
+                infoPanel.setBackground(Color.WHITE);
+                JLabel nameLabel = new JLabel(name);
+                nameLabel.setFont(new Font("Arial", Font.BOLD, 16));
+                JLabel dscLabel  = new JLabel(dsc);
+                dscLabel.setFont(new Font("Arial", Font.PLAIN, 12));
+                dscLabel.setForeground(Color.DARK_GRAY);
+                infoPanel.add(nameLabel);
+                infoPanel.add(dscLabel);
+
+                JButton voteBtn = new JButton("VOTE");
+                voteBtn.setFont(new Font("Arial", Font.BOLD, 13));
+                voteBtn.setBackground(new Color(0, 122, 0));
+                voteBtn.setForeground(Color.WHITE);
+                voteBtn.setOpaque(true);
+                voteBtn.setPreferredSize(new Dimension(110, 38));
+                voteBtn.addActionListener(this);
+                voteButtons.add(voteBtn);
+
+                row.add(infoPanel, BorderLayout.CENTER);
+                row.add(voteBtn,   BorderLayout.EAST);
+
+                candidatesPanel.add(row);
+                candidatesPanel.add(Box.createVerticalStrut(8));
+            }
+
+        } catch (SQLException e) {
+            JOptionPane.showMessageDialog(this,
+                "Failed to load candidates from database:\n" + e.getMessage(),
+                "DB Error", JOptionPane.ERROR_MESSAGE);
         }
 
- }
- 
- 
-  
- 
- ///////////////////////////////////////////////////////////////
- 
+        JScrollPane scroll = new JScrollPane(candidatesPanel);
+        scroll.setBorder(null);
+        mainPanel.add(scroll, BorderLayout.CENTER);
 
- 
- /////////////////////////////////////////////////////////////////    
-     	
-	public static void main(String args[])
-	{
-		
-		
-	
-	
-	try
-	{
-		
- 	socket=new Socket("127.0.0.1",8765);
-	//Temp t = new Temp();
-	
-	//OutputStream out=socket.getOutputStream();
-	//ObjectOutputStream oos =new ObjectOutputStream(out);
-	
-	//oos.writeObject(t);
-	//oos.flush();
-	
-	
-	 
-	
-	
-	
-       in=socket.getInputStream();
-     out=socket.getOutputStream();
-       ois=new ObjectInputStream(in);
-        oos=new ObjectOutputStream(out);
-	
-	
-	
-	save r= (save) ois.readObject();
-	CandidateTemp CT=(CandidateTemp) ois.readObject();
-	
-	
-	
-	
+        // ── Footer ─────────────────────────────────────────────────────────
+        JPanel footerPanel = new JPanel(new FlowLayout(FlowLayout.CENTER));
+        footerPanel.setBackground(new Color(245, 245, 245));
+        footerPanel.setBorder(BorderFactory.createMatteBorder(1, 0, 0, 0, Color.LIGHT_GRAY));
+        JLabel footerLabel = new JLabel(
+            "Your vote is confidential and cannot be changed once submitted.");
+        footerLabel.setFont(new Font("Arial", Font.ITALIC, 12));
+        footerLabel.setForeground(Color.GRAY);
+        footerPanel.add(footerLabel);
+        mainPanel.add(footerPanel, BorderLayout.SOUTH);
 
-	
-	/*System.out.println(": "+r.VoterName);
-	System.out.println(": "+r.VoterDsc);
-	System.out.println(": "+r.VoterInfo);
-	System.out.println(": "+r);*/
-    
-    client c=new client(r.VoterName,r.VoterDsc,r.VoterInfo,CT.CandName,CT.CandDesc,CT.rec);
-	
-   //CandVoting  CV=new CandVoting(CT.CandName[0],CT.CandDesc[0]);
- 
-//	socket.close();
-	}
-	catch(Exception e)
-	{
-		JOptionPane.showMessageDialog(null, "Wait for server Connection", " Client", JOptionPane.INFORMATION_MESSAGE );
-	} 
-	}
+        getContentPane().add(mainPanel);
+    }
+
+    // ── Action handling ────────────────────────────────────────────────────────
+    public void actionPerformed(ActionEvent ae) {
+        if (voted) return;   // extra safety: ignore clicks after a vote
+
+        for (int i = 0; i < voteButtons.size(); i++) {
+            if (ae.getSource() == voteButtons.get(i)) {
+
+                final String chosenCandidate = candidateNames.get(i);
+
+                // Confirm dialog
+                int confirm = JOptionPane.showConfirmDialog(this,
+                    "You are about to vote for:  " + chosenCandidate + "\n\n"
+                    + "This action is FINAL and cannot be undone.\n"
+                    + "Are you sure?",
+                    "Confirm Your Vote",
+                    JOptionPane.YES_NO_OPTION,
+                    JOptionPane.WARNING_MESSAGE);
+
+                if (confirm != JOptionPane.YES_OPTION) return;
+
+                // ── Immediately disable ALL vote buttons ────────────────────
+                voted = true;
+                for (JButton btn : voteButtons) {
+                    btn.setEnabled(false);
+                    btn.setText("—");
+                    btn.setBackground(Color.LIGHT_GRAY);
+                }
+
+                try {
+                    // 1. Update Result table (increment vote count)
+                    stmt.executeUpdate(
+                        "UPDATE Result SET vote_count = vote_count + 1 "
+                        + "WHERE candidate_Name = '" + chosenCandidate + "'");
+
+                    // 2. Mark voter as has_voted = 1 (prevents second vote)
+                    stmt.executeUpdate(
+                        "UPDATE Voter SET has_voted = 1 "
+                        + "WHERE voter_id = '" + voterId + "'");
+
+                    // 3. Send confirmation email in background thread
+                    new Thread(() ->
+                        EmailUtil.sendVoteConfirmation(voterEmail, voterName, chosenCandidate)
+                    ).start();
+
+                    // 4. Show success message
+                    JOptionPane.showMessageDialog(this,
+                        "Your vote for  '"  + chosenCandidate + "'  has been registered!\n\n"
+                        + "A confirmation email will be sent to:\n" + voterEmail + "\n\n"
+                        + "Thank you for participating in the election.",
+                        "Vote Successful",
+                        JOptionPane.INFORMATION_MESSAGE);
+
+                } catch (SQLException e) {
+                    JOptionPane.showMessageDialog(this,
+                        "Vote could not be saved:\n" + e.getMessage(),
+                        "DB Error", JOptionPane.ERROR_MESSAGE);
+                }
+
+                System.exit(0);
+                break;
+            }
+        }
+    }
+
+    // Allow running directly (launches Login instead)
+    public static void main(String[] args) {
+        SwingUtilities.invokeLater(() -> new Login());
+    }
 }
-
-
-
-
-//////////////////////////////////////////////////
-
-
-	

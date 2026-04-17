@@ -1,214 +1,141 @@
-
-/***************************************************************************************
-*	Class: PieGraph , ResultGUI
-*	Project: On Line Voting System
-*   Language: JAVA.
-*	Year: 2007-2008
-*
-*	Use this project module for Used in the show the result in any OnLine voting system purposes.
-*	The Result Can be show according its value ie hear result will show accourding to voting.
-*	Feel free to distribute and re-distribute this project.
-*	Feel free to add new features.
-*	Suggestions are welcomed.
-*
-*	Redistribution and use in source and binary forms, with or
-*	without modification, are permitted provided that the following
-*	conditions are met:
-*
-*   Feature: 
-*	-the Code is Reusuable.
-*
-*	You acknowledge that Software is not designed
-*	intended for use in the design, construction, operation or
-*	maintenance of any nuclear facility.
-*   
-******************************************************************************************/
-
-
-
-
 import java.awt.*;
 import java.util.Map;
-import java.util.TreeMap;
+import java.util.LinkedHashMap;
 import java.awt.event.*;
 import javax.swing.*;
 import java.util.*;
-import java.lang.*;
-import javax.swing.JPanel;
+import java.sql.*;
 
+/**
+ * Piegraph — Pie chart of live election results.
+ * Vote data loaded from the Result table in MySQL (not hardcoded).
+ */
 class Piegraph extends JFrame {
-           PiegraphBuild pie1;  
-       	   public Piegraph() {
-   
-		        buildWindow();
-		   }
 
-	
-	     protected void buildWindow() {
-	      	
-	        Container con=getContentPane();
-		     pie1=new PiegraphBuild();
-		   
-			     addWindowListener(new WindowAdapter()
-             {
-                  public void windowClosing(WindowEvent e)
-                  {
-                        System.exit(0);
-                   }
-             });
-              
-            con.add(pie1);
-            
-   		   setTitle("PIE-CHART");
-           setSize(800,600);
-           setVisible(true);
-         }
-         
-      public static void main(String []args) {
-	 	
-       new Piegraph();
-	
-     	}
-   }
+    PiegraphBuild pie1;
 
-class PiegraphBuild extends JPanel 
-{
-	 private Map<String,Integer> pieData;
-	
-	 PiegraphBuild() 
-	 {
-	   pieData = new TreeMap<String,Integer>();
-	   initializeData();
-	   setBackground(Color.white);
-     
-     }           
-
- //*************** To Initialize the Object *************************************//
-	    protected void initializeData() {
-		pieData.put("BJP",1170);
-		pieData.put("Congress",170);
-		pieData.put("Shivsena", 170);
-		pieData.put("BSP",170);
-		pieData.put("Others", 170);
-	    
-			
+    public Piegraph() {
+        ResultAccessUtil.checkAndBlock(null);
+        buildWindow();
     }
-	
-	
-/*****************************************************************************************
-	 * This method should draw the pie based on the pie data.
-	 * Calculate total number of voted from the PieData map,
-	 * Calculate the % of vote each party has got.
-	 * Calculate how to transform this data into  the data which can be displayed in Pie.
-	 * I.E. 50% means 0.5*360 = 180 degree and so on..
-	 * @param g
-****************************************************************************************/
-	  
-	  	int Tvotes ;
-	  	double percentage;
-	  	int Vote1,Vote,Iangle=90,n=0;
-	  	int color1=25 ,color2=50,color3=75,X_axixs=80;
-	  
-	    public void paintComponent(Graphics g)
-	 	{    
-	 		super.paintComponents(g);
-	 		Set<String> keySet = pieData.keySet();
-	     	Iterator<String> keyIterator = keySet.iterator();
-/****************To Get the Total Number Of Votes ****************************************/   
-	  	 
-	    	while(keyIterator.hasNext()) 					
-	    	{    
-	        	String partyName = keyIterator.next();
-	       		pieData.get(partyName);
-	       		Vote1 = pieData.get(partyName);
-	       		
-/***********************************Formula For Total Number of Votes*********************/
-	       		 
-	       		Tvotes=Tvotes+Vote1;							
-	      	}	
-	     		     
-	     
-	     Set<String> keySet1 = pieData.keySet();
-	     Iterator<String> keyIterator1 = keySet1.iterator();
-	     
-/********************To Calculate the Degrees & Draw the Pie Diagram.************************/
-	      
-	      while(keyIterator1.hasNext()) 							
-	     {    
-	     	double Tvotes2=(double)Tvotes;
-    	   	String partyName1 = keyIterator1.next();
-    	   	
-/********************For Accessing the Partyname from Mapped Set***************************/
-    	   		 
-	       	pieData.get(partyName1);						
-	       	System.out.println(partyName1);
-	       	
-/**********************For Accessing the Votes of Parties from Mapped Set******************/
-	       	 
-	       	 Vote = pieData.get(partyName1);						
-	       	System.out.println("Vote \t" +Vote);
-	       	System.out.println("Total Votes \t" +Tvotes2);		
-	       	
-/********************To Calculate the Percentage of Votes***********************************/
-	       	 
-	       	percentage=(Vote/Tvotes2)*100;						
-	       	System.out.println("Percentage \t" +percentage);
-	       	
-/*****************To Calculate the Degrees from Percentage of Votes.***********************/
-	       	 
-	       	double deg1=(percentage/100)*360;					
-	        int degree1=(int) deg1;
-	       	System.out.println("DEGREE \t\t"+degree1);
-	       	
-	       	
-	       	n=n+1;
-	       	if(n==1)
-	       		g.setColor(Color.BLACK);
-	       	if(n==2)
-	       		g.setColor(Color.ORANGE);
-	       	if(n==3)
-	       		g.setColor(Color.BLUE);
-	       	if(n==4)
-	       		g.setColor(Color.DARK_GRAY);
-	       	if(n==5)
-	       		g.setColor(Color.RED);
-	       	if(n==6)
-	       		g.setColor(Color.PINK);
-	       		if(n==7)
-	       		g.setColor(Color.GREEN);
-	       	
-	       	   if(n>8)
-	       	  {
-	          	Color color4=new Color(color1,color2,color3);
-	 		    g.setColor(color4);
-			   }
-			  
-/**************For Printing the Party Names of Respective Pie-Diagram.***********************/ 
-			    
-	 		   g.drawString(partyName1,X_axixs,500);				
-	 	       X_axixs=X_axixs+80;
-		    
-/*****************For Drawing the Pie Diagram of Respective Political Parties.**************/
-		     
-		      g.fillArc(300,200,201,201,Iangle,degree1);			
-		      Iangle=Iangle+degree1;
-	       
-/***********For Filling the Pie-Diagram with Different Colors Shades.*********************/
-	         
-	        color1=color1+25;								
-	        color2=color2+25;
-	        color3=color3+25;
-	        
-	         System.out.println("\n\n");
-	      }
-	     
-	       String label="PIE-CHART";
-	       Font font=new Font("ArialBlack",Font.ITALIC,20);
-	       g.drawRect(30,50,720,460);
- 		   g.setColor(Color.black);
-	 	   g.setFont(font);
-	 	   g.drawString(label,360,150);
-	 }
-	
-	}
-	
+
+    protected void buildWindow() {
+        Container con = getContentPane();
+        pie1 = new PiegraphBuild();
+        addWindowListener(new WindowAdapter() {
+            public void windowClosing(WindowEvent e) { dispose(); }
+        });
+        con.add(pie1);
+        setTitle("PIE-CHART — Live Results");
+        setSize(800, 600);
+        setVisible(true);
+    }
+
+    public static void main(String[] args) {
+        new Piegraph();
+    }
+}
+
+// ──────────────────────────────────────────────────────────────────────────────
+class PiegraphBuild extends JPanel {
+
+    private Map<String, Integer> voteData;
+
+    PiegraphBuild() {
+        voteData = new LinkedHashMap<>();
+        loadFromDatabase();
+        setBackground(Color.WHITE);
+    }
+
+    /** Load live vote counts from Result table. */
+    protected void loadFromDatabase() {
+        try {
+            Class.forName("com.mysql.cj.jdbc.Driver");
+            Connection con = DriverManager.getConnection(
+                "jdbc:mysql://localhost:3306/voting", "root", "root");
+            Statement stmt = con.createStatement();
+            ResultSet rs   = stmt.executeQuery(
+                "SELECT candidate_Name, vote_count FROM Result ORDER BY candidate_Name");
+            while (rs.next()) {
+                voteData.put(rs.getString("candidate_Name"), rs.getInt("vote_count"));
+            }
+            con.close();
+        } catch (Exception e) {
+            System.out.println("Piegraph DB Error: " + e.getMessage());
+            voteData.put("No Data", 1);
+        }
+    }
+
+    // ── Colors ─────────────────────────────────────────────────────────────────
+    private static final Color[] COLORS = {
+        new Color(31, 119, 180),
+        new Color(255, 127, 14),
+        new Color(44, 160, 44),
+        new Color(214, 39, 40),
+        new Color(148, 103, 189),
+        new Color(140, 86, 75),
+        new Color(227, 119, 194)
+    };
+
+    // ── Drawing ────────────────────────────────────────────────────────────────
+    public void paintComponent(Graphics g) {
+        super.paintComponent(g);
+        Graphics2D g2 = (Graphics2D) g;
+        g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+
+        // Total votes
+        int total = 0;
+        for (int v : voteData.values()) total += v;
+        if (total == 0) total = 1; // avoid division by zero
+
+        // Title
+        g2.setColor(Color.BLACK);
+        g2.setFont(new Font("Arial", Font.BOLD, 18));
+        g2.drawString("PIE-CHART — LIVE RESULTS", 250, 55);
+
+        // Draw pie
+        int pieX = 250, pieY = 80, pieW = 250, pieH = 250;
+        int startAngle = 90;
+        int colorIdx   = 0;
+
+        for (Map.Entry<String, Integer> entry : voteData.entrySet()) {
+            int votes   = entry.getValue();
+            int arcAngle = (int) Math.round((votes * 360.0) / total);
+
+            Color c = COLORS[colorIdx % COLORS.length];
+            g2.setColor(c);
+            g2.fillArc(pieX, pieY, pieW, pieH, startAngle, arcAngle);
+            g2.setColor(Color.WHITE);
+            g2.drawArc(pieX, pieY, pieW, pieH, startAngle, arcAngle);
+
+            startAngle += arcAngle;
+            colorIdx++;
+        }
+
+        // Legend
+        int legendX = 60, legendY = 370;
+        colorIdx = 0;
+        g2.setFont(new Font("Arial", Font.PLAIN, 13));
+
+        for (Map.Entry<String, Integer> entry : voteData.entrySet()) {
+            String party = entry.getKey();
+            int    votes = entry.getValue();
+            double pct   = (votes * 100.0) / total;
+
+            Color c = COLORS[colorIdx % COLORS.length];
+            g2.setColor(c);
+            g2.fillRect(legendX, legendY - 12, 18, 18);
+            g2.setColor(Color.BLACK);
+            g2.drawRect(legendX, legendY - 12, 18, 18);
+            g2.drawString(String.format("%-12s  %d votes  (%.1f%%)", party, votes, pct),
+                          legendX + 25, legendY);
+            legendY += 28;
+            colorIdx++;
+        }
+
+        // Total
+        g2.setColor(Color.DARK_GRAY);
+        g2.setFont(new Font("Arial", Font.ITALIC, 12));
+        g2.drawString("Total Votes Cast: " + total, 60, legendY + 10);
+    }
+}

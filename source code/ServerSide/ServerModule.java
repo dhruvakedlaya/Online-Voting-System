@@ -349,8 +349,9 @@ Connection con;
                   System.out.println("DataBase is connected");
                   try
                    {
-			             Class.forName("sun.jdbc.odbc.JdbcOdbcDriver");
-                          con=DriverManager.getConnection("jdbc:odbc:voting");
+			             Class.forName("com.mysql.cj.jdbc.Driver");
+                          con=DriverManager.getConnection(
+                              "jdbc:mysql://localhost:3306/voting", "root", "root");
                    }
 		       
 		       catch(Exception e)
@@ -534,8 +535,9 @@ public Valid()
 		   
     try {
 	
-	Class.forName("sun.jdbc.odbc.JdbcOdbcDriver");
-    con=DriverManager.getConnection("jdbc:odbc:voting");
+	Class.forName("com.mysql.cj.jdbc.Driver");
+    con=DriverManager.getConnection(
+        "jdbc:mysql://localhost:3306/voting", "root", "root");
     System.out.println("DataBase is connected"); 
 	}	       
     catch(Exception e){
@@ -1537,8 +1539,9 @@ class ServerThread implements Runnable {
                   System.out.println("DataBase is connected Server side");
                   try
                    {
-			             Class.forName("sun.jdbc.odbc.JdbcOdbcDriver");
-                          con=DriverManager.getConnection("jdbc:odbc:voting");
+			             Class.forName("com.mysql.cj.jdbc.Driver");
+                          con=DriverManager.getConnection(
+                              "jdbc:mysql://localhost:3306/voting", "root", "root");
                    }
 		       
 		       catch(Exception e)

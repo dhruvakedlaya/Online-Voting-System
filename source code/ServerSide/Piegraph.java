@@ -75,8 +75,9 @@ class PiegraphBuild extends JPanel
                   System.out.println("DataBase is connected");
                   try
                    {
-			             Class.forName("sun.jdbc.odbc.JdbcOdbcDriver");
-                          con=DriverManager.getConnection("jdbc:odbc:voting");
+			             Class.forName("com.mysql.cj.jdbc.Driver");
+                          con=DriverManager.getConnection(
+                              "jdbc:mysql://localhost:3306/voting", "root", "root");
                    }
 		       
 		       catch(Exception e)

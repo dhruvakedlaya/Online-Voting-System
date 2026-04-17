@@ -1,433 +1,225 @@
-/***************************************************************************************
-*	Class: Registration ,ClientSide
-*	Project: On Line Voting System
-*   Language: JAVA.
-*	Year: 2007-2008
-*
-*	Use this project module for Used registration purposes.
-*	The Result Can be show accourding its value ie hear result will show accourding to voting.
-*	Feel free to distribute and re-distribute this project.
-*	Feel free to add new features.
-* -	Suggestions are welcomed.
-*
-*	Redistribution and use in source and binary forms, with or
-*	without modification, are permitted provided that the following
-*	conditions are met:
-*
-*   Feature: 
-*	-the Code is Reusuable.
-*   -the Code is Readable.
-*	
-*	You acknowledge that Software is not designed
-*	intended for use in the design, construction, operation or
-*	maintenance of any nuclear facility.
-*   
-******************************************************************************************/
-
-
-
-
-
 import java.awt.*;
 import java.awt.event.*;
 import javax.swing.*;
-import java.lang.*;
+import java.sql.*;
 
-public class Register extends JFrame implements ActionListener
- {   
-    private JMenu mnuHelp;
- 	private JMenu mnuFiles;
-	private JMenuBar menubar;
-	private JMenuItem mnuForm;
-	private JMenuItem mnuAbt;
-	private JMenuItem mnuExit;
-	private JMenuItem Help;
-	private JButton button[]=new JButton[20];	
-	private JTextField text[]=new JTextField[20];
-	private JComboBox nationCombo = new JComboBox();
-    private JLabel label[]=new JLabel[20];
-	private int i=0,j=0,k=0;
+/**
+ * Register — Voter Registration Form
+ * Collects voter details, validates, and inserts into the Voter table.
+ * Uses Voter ID (unique) + Password for authentication (not name).
+ */
+public class Register extends JFrame implements ActionListener {
 
-/*******************Contructor Of mainClass***********************************************************/	
-	
-	public Register()
-	{	
-	
-	   
-		super("Voting System - Voter Registration");
-		Container con = getContentPane();
-		con.setLayout(null);
-		 
-/****************************set menubar**************************************************/
-           
-           menubar=new JMenuBar();
-           setJMenuBar(menubar);
-        
-/************************* Add menu in menubar*********************************************/
- 	 	
- 	 	mnuHelp = new JMenu("Help");
-		mnuHelp.setMnemonic('H');
-		mnuFiles = new JMenu("Files");
-		mnuFiles.setMnemonic('F');
+    private JTextField     nameField, voterIdField, emailField, phoneField, addressField, dobField;
+    private JPasswordField passwordField;
+    private JComboBox<String> nationalityCombo;
+    private JButton        registerBtn, cancelBtn;
 
-/**************************Add menuitem in menubar****************************************/
- 	 
- 	 	mnuForm=new JMenuItem("New Registration Form");
- 	 	mnuForm.setMnemonic('R');
- 	 	mnuFiles.add(mnuForm);
- 	 	mnuForm.addActionListener(this);
- 	 
- 	 	mnuAbt=new JMenuItem("About");
- 	 	mnuAbt.setMnemonic('A');
- 	 	mnuFiles.add(mnuAbt);
- 	 	mnuAbt.addActionListener(this);
- 	 	
- 	 	mnuExit=new JMenuItem("Exit");
- 	 	mnuExit.setMnemonic('E');
- 	    mnuFiles.add(mnuExit);
- 	    mnuExit.addActionListener(this);
- 	    
- 	    Help=new JMenuItem(" About help F1");
-        //Help.addActionListener(this);
- 	    Help.setMnemonic('F');
- 	    mnuHelp.add(Help);
- 	    
- 	    menubar.add(mnuFiles);
- 	 	menubar.add(mnuHelp);
- 	 	
-     	label[i]=new JLabel("VOTER    REGISTRATION    PROCESS");
- 	 	label[i].setFont(new Font("TimesNewRoman",Font.BOLD,20));
- 	 	label[i].setBounds(220,20,650,30);
- 	 	con.add(label[i]);
- 	 	i=i+1;
- 	 	
- 	 	label[i]=new JLabel("# A User has to Register Himself before He is ellegibe for Voting.");
- 	 	label[i].setFont(new Font("MonoSpaced",Font.BOLD,15));
- 	 	label[i].setBounds(45,63,750,30);
- 	 	con.add(label[i]);
- 	 	i=i+1;
- 	 	 
- 	 	label[i]=new JLabel("# A User Has to fill following Entries in order to Register Himself as Voter. ");
- 	 	label[i].setFont(new Font("MonoSpaced",Font.BOLD,15));
- 	 	label[i].setBounds(45,88,750,30);
- 	 	con.add(label[i]);
- 	 	i=i+1;
- 	 	
- 	 	label[i]=new JLabel("# A User Has to fill Correct Entries in  Corresponding TextFields in order to Register Himself as Voter. ");
- 	 	label[i].setFont(new Font("MonoSpaced",Font.BOLD,12));
- 	 	label[i].setBounds(45,120,750,30);
- 	 	con.add(label[i]);
- 	 	i=i+1;
- 	 	
- 	 	
- 	 	label[i]=new JLabel("1.Voter Name:");
- 	 	label[i].setFont(new Font("Arial",Font.ITALIC,15));
- 	 	label[i].setBounds(15,165,750,30);
- 	 	con.add(label[i]);
- 	 	i=i+1;
- 	 	
- 	 	text[j]=new JTextField(20);
- 	 	text[j].setBounds(160, 165, 210, 20);//(z,y,w,h)
- 	    text[j].setFont(new Font("Arial",Font.BOLD,13));
- 	    con.add(text[j]);
- 	    
-/**********************************Validation code For JtextField****************************/
- 	    
- 	    	text[j].addKeyListener(new KeyAdapter() {
- 			    public void keyTyped(KeyEvent e) {
- 			      char c = e.getKeyChar();
- 			      
- 			      if (!((c >= 'A' ||c >= 'a' ) && (c <='Z'||c <='z' ) ||
- 			        (c == KeyEvent.VK_BACK_SPACE) ||
- 			         (c == KeyEvent.VK_DELETE))) {
- 			        getToolkit().beep();
- 			        e.consume();
- 			      }
- 			    }
- 			  });
-				j=j+1;
- 	    label[i]=new JLabel("3.VoterID:");
- 	 	label[i].setFont(new Font("Arial",Font.ITALIC,15));
- 	 	label[i].setBounds(15,200,750,30);
- 	 	con.add(label[i]);
- 	 	i=i+1;
- 	    
- 	    text[j]=new JTextField(20);
- 	 	text[j].setBounds(160, 200, 210, 20);//(z,y,w,h)
- 	 	text[j].setFont(new Font("Arial",Font.BOLD,13));
- 	    con.add(text[j]);
- 	    
- 	    	text[j].addKeyListener(new KeyAdapter() {
- 			    public void keyTyped(KeyEvent e) {
- 			      char c = e.getKeyChar();
- 			      
- 			      if (!((c >= 'A' ||c >= 'a' ||c >= '0' ||c >= '9' ) && (c <='Z'||c <='z' ) ||
- 			        (c == KeyEvent.VK_BACK_SPACE) ||
- 			         (c == KeyEvent.VK_DELETE))) {
- 			        getToolkit().beep();
- 			        e.consume();
- 			      }
- 			    }
- 			  });
- 	    
- 	    
- 	    j=j+1;
- 	    
- 	    label[i]=new JLabel("5.Password:");
- 	 	label[i].setFont(new Font("Arial",Font.ITALIC,15));
- 	 	label[i].setBounds(15,250,750,30);
- 	 	con.add(label[i]);
- 	 	i=i+1;
- 	    
- 	    text[j]=new JPasswordField(20);
- 	 	text[j].setBounds(160, 250, 210, 20);//(z,y,w,h)
- 	 	text[j].setFont(new Font("Arial",Font.BOLD,13));
- 	    con.add(text[j]);
- 	    j=j+1;
- 	    
- 	    label[i]=new JLabel("6.Voter Phone No.:");
- 	 	label[i].setFont(new Font("Arial",Font.ITALIC,15));
- 	 	label[i].setBounds(15,300,750,30);
- 	 	con.add(label[i]);
- 	 	i=i+1;
- 	    
- 	    text[j]=new JTextField(20);
- 	 	text[j].setBounds(160, 300, 210, 20);//(z,y,w,h)
- 	 	text[j].setFont(new Font("Arial",Font.BOLD,13));
- 	    con.add(text[j]);
- 	    
- 	    text[j].addKeyListener(new KeyAdapter() {
- 			    public void keyTyped(KeyEvent e) {
- 			      char c = e.getKeyChar();
- 			      
- 			      if(!((c >= '0' && c <='9' )||
- 			        (c == KeyEvent.VK_BACK_SPACE) ||
- 			         (c == KeyEvent.VK_DELETE))) {
- 			        getToolkit().beep();
- 			        e.consume();
- 			      }
- 			    }
- 			  });
- 	    
- 	    
- 	    
- 	    
- 	    
- 	    j=j+1;
- 	    
- 	    label[i]=new JLabel("7.Voter Adderess:");
- 	 	label[i].setFont(new Font("Arial",Font.ITALIC,15));
- 	 	label[i].setBounds(15,350,750,30);
- 	 	con.add(label[i]);
- 	 	i=i+1;
- 	    
- 	    text[j]=new JTextField(20);
- 	 	text[j].setBounds(160, 350, 210, 20);//(z,y,w,h)
- 	 	text[j].setFont(new Font("Arial",Font.BOLD,13));
- 	    con.add(text[j]);
- 	    text[j].addKeyListener(new KeyAdapter() {
- 			    public void keyTyped(KeyEvent e) {
- 			      char c = e.getKeyChar();
- 			      
- 			      if (!((c >= 'A' ||c >= 'a' ||c >= '0' ||c >= '9' ) && (c <='Z'||c <='z' ) ||
- 			        (c == KeyEvent.VK_BACK_SPACE) ||
- 			         (c == KeyEvent.VK_DELETE))) {
- 			        getToolkit().beep();
- 			        e.consume();
- 			      }
- 			    }
- 			  });
- 	    j=j+1;
- 	    
- 	    label[i]=new JLabel("8.Date of Birth:");
- 	 	label[i].setFont(new Font("Arial",Font.ITALIC,15));
- 	 	label[i].setBounds(15,400,750,30);
- 	 	con.add(label[i]);
- 	 	i=i+1;
- 	    
- 	   	text[j]=new JTextField(20);
- 	 	text[j].setBounds(160, 400, 210, 20);//(z,y,w,h)
- 	 	text[j].setFont(new Font("Arial",Font.BOLD,13));
- 	    con.add(text[j]);
- 	    
- 	    text[j].addKeyListener(new KeyAdapter() {
- 			    public void keyTyped(KeyEvent e) {
- 			      char c = e.getKeyChar();
- 			      
- 			      if (!((c >= 'A' ||c >= 'a' ||c >= '0' ||c >= '9' ) && (c <='Z'||c <='z' )||
- 			        (c == KeyEvent.VK_BACK_SPACE) ||
- 			         (c == KeyEvent.VK_DELETE))) {
- 			        getToolkit().beep();
- 			        e.consume();
- 			      }
- 			    }
- 			  });
- 	    j=j+1;
- 	    
- 	    
- 	    
- 	    label[i]=new JLabel("9.Nationality:");
- 	 	label[i].setFont(new Font("Arial",Font.ITALIC,15));
- 	 	label[i].setBounds(15,450,750,30);
- 	 	con.add(label[i]);
- 	 	i=i+1;
- 	     	
- 	    nationCombo.addItem("India");
- 	    nationCombo.addItem("USA"); 
- 	    nationCombo.addItem("England"); 
- 	    nationCombo.addItem("Pakistan"); 
- 	    nationCombo.addItem("Russia"); 
- 	    nationCombo.addItem("Japan"); 
- 	    nationCombo.addItem("China"); 
- 	    nationCombo.addItem("Brazil");  
- 	    nationCombo.addItem("Germany");
- 	    nationCombo.setBounds(160, 450, 210, 20);
- 	    con.add(nationCombo); 	
- 	  
- 	    j=j+1;
- 	    
- 	    label[i]=new JLabel("2.Voter Middle Name:");
- 	 	label[i].setFont(new Font("Arial",Font.ITALIC,15));
- 	 	label[i].setBounds(400,165,750,30);
- 	 	con.add(label[i]);
- 	 	i=i+1;
- 	 	 	    
- 	    text[j]=new JTextField(20);
- 	 	text[j].setBounds(560, 165, 210, 20);//(z,y,w,h)
- 	    text[j].setFont(new Font("Arial",Font.BOLD,13));
- 	    con.add(text[j]);
- 	    
- 	    
- 	    	text[j].addKeyListener(new KeyAdapter() {
- 			    public void keyTyped(KeyEvent e) {
- 			      char c = e.getKeyChar();
- 			      
- 			      if (!((c >= 'A' ||c >= 'a' ) && (c <='Z'||c <='z' ) ||
- 			        (c == KeyEvent.VK_BACK_SPACE) ||
- 			         (c == KeyEvent.VK_DELETE))) {
- 			        getToolkit().beep();
- 			        e.consume();
- 			      }
- 			    }
- 			  });
- 	    j=j+1;
- 	    
- 	    label[i]=new JLabel("4.Voter Last Name:");
- 	 	label[i].setFont(new Font("Arial",Font.ITALIC,15));
- 	 	label[i].setBounds(400,200,750,30);
- 	 	con.add(label[i]);
- 	 	i=i+1;
- 	    
- 	    text[j]=new JTextField(20);
- 	 	text[j].setBounds(560, 200, 210, 20);//(z,y,w,h)
- 	 	text[j].setFont(new Font("Arial",Font.BOLD,13));
- 	    con.add(text[j]);
- 	    
- 	    
- 	    
- 	    	text[j].addKeyListener(new KeyAdapter() {
- 			    public void keyTyped(KeyEvent e) {
- 			      char c = e.getKeyChar();
- 			      
- 			      if (!((c >= 'A' ||c >= 'a' ) && (c <='Z'||c <='z' ) ||
- 			        (c == KeyEvent.VK_BACK_SPACE) ||
- 			         (c == KeyEvent.VK_DELETE))) {
- 			        getToolkit().beep();
- 			        e.consume();
- 			      }
- 			    }
- 			  });
- 	    j=j+1;
- 	    
- 	    button[i]=new JButton("Register");
- 	    button[i].setBounds(560,480,100,30);
- 	    con.add(button[i]);
- 	    
- 	    System.out.println("I: "+i);
- 	 	System.out.println("J: "+j);
- 		System.out.println("K: "+k);
- 		
-  	 	
- 	 
- 	 	addWindowListener(new WindowAdapter()
-        {	
-                public void windowClosing(WindowEvent e)
-                {
-                     System.exit(0);
-                }
-        });
-           
-/******************************main Jframe***********************************************/
-        
-        setSize(800,600);
+    private Connection con;
+    private Statement  stmt;
+
+    public Register() {
+        super("Online Voting System — Voter Registration");
+        getConnection();
+        buildUI();
+        setSize(560, 580);
+        setLocationRelativeTo(null);
+        setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
+        setResizable(false);
         setVisible(true);
+    }
+
+    // ── DB connection ──────────────────────────────────────────────────────────
+    private void getConnection() {
+        try {
+            Class.forName("com.mysql.cj.jdbc.Driver");
+            con  = DriverManager.getConnection(
+                       "jdbc:mysql://localhost:3306/voting", "root", "root");
+            stmt = con.createStatement();
+        } catch (Exception e) {
+            JOptionPane.showMessageDialog(null,
+                "Database connection failed:\n" + e.getMessage(),
+                "DB Error", JOptionPane.ERROR_MESSAGE);
         }
-        
-        public void actionPerformed(ActionEvent ae)
-        {    
-          
-             
-             
-            
-        	if(ae.getSource()==mnuForm)
-        	{   
-        	   for(k=0;k<20;k++)
-        	   {
-        	   
-        		text[k].setText("");
-               	}
-              }
-               if(ae.getSource()==mnuExit)
-               {
-               	
-				int ai= JOptionPane.showConfirmDialog(null, "Are you sure you want to exit?", " Client Model", JOptionPane.YES_NO_OPTION);
-				if(ai==0)
-			  	System.exit(0);
-               }
-             /******************About****************/
-			if(ae.getSource()==mnuAbt)
-			{
-				String msg ;
-				msg = "#  This is a Voter Registration Panel \n";
-				msg += "# This pannel can be Used by User to Register Himself as Voter.\n";
-				msg += "#  The Voter id,phone no, should be a Integer value\n";
-				msg += "#  The Birth Date of a Voter should be in format of   26Sep1987\n";
-				JOptionPane.showMessageDialog(null, msg, " Client", JOptionPane.INFORMATION_MESSAGE );
-			}
-                         
-              		      
-         }			
-        	
-        	public static void main(String args[])
-        {
-                new Register();
+    }
+
+    // ── UI construction ────────────────────────────────────────────────────────
+    private void buildUI() {
+        JPanel mainPanel = new JPanel(new BorderLayout());
+
+        // Header
+        JPanel headerPanel = new JPanel();
+        headerPanel.setBackground(new Color(0, 102, 0));
+        headerPanel.setBorder(BorderFactory.createEmptyBorder(15, 20, 15, 20));
+        JLabel title = new JLabel("VOTER REGISTRATION", JLabel.CENTER);
+        title.setFont(new Font("Arial", Font.BOLD, 22));
+        title.setForeground(Color.WHITE);
+        headerPanel.add(title);
+        mainPanel.add(headerPanel, BorderLayout.NORTH);
+
+        // Form (8 rows × 2 cols)
+        JPanel formPanel = new JPanel(new GridLayout(8, 2, 10, 12));
+        formPanel.setBorder(BorderFactory.createEmptyBorder(20, 35, 10, 35));
+
+        formPanel.add(boldLabel("Full Name:"));
+        nameField = textField(); formPanel.add(nameField);
+
+        formPanel.add(boldLabel("Voter ID (unique):"));
+        voterIdField = textField(); formPanel.add(voterIdField);
+
+        formPanel.add(boldLabel("Password:"));
+        passwordField = new JPasswordField(20);
+        passwordField.setFont(new Font("Arial", Font.PLAIN, 13));
+        formPanel.add(passwordField);
+
+        formPanel.add(boldLabel("Email Address:"));
+        emailField = textField(); formPanel.add(emailField);
+
+        formPanel.add(boldLabel("Phone No:"));
+        phoneField = textField(); formPanel.add(phoneField);
+
+        // Phone: digits only
+        phoneField.addKeyListener(new KeyAdapter() {
+            public void keyTyped(KeyEvent e) {
+                char c = e.getKeyChar();
+                if (!Character.isDigit(c) && c != KeyEvent.VK_BACK_SPACE && c != KeyEvent.VK_DELETE) {
+                    getToolkit().beep(); e.consume();
+                }
+            }
+        });
+
+        formPanel.add(boldLabel("Address:"));
+        addressField = textField(); formPanel.add(addressField);
+
+        formPanel.add(boldLabel("Date of Birth (DD-Mon-YYYY):"));
+        dobField = textField(); formPanel.add(dobField);
+
+        formPanel.add(boldLabel("Nationality:"));
+        nationalityCombo = new JComboBox<>(new String[]{
+            "India", "USA", "England", "Pakistan", "Russia",
+            "Japan", "China", "Brazil", "Germany"
+        });
+        nationalityCombo.setFont(new Font("Arial", Font.PLAIN, 13));
+        formPanel.add(nationalityCombo);
+
+        mainPanel.add(formPanel, BorderLayout.CENTER);
+
+        // Buttons
+        JPanel btnPanel = new JPanel(new FlowLayout(FlowLayout.CENTER, 20, 15));
+        registerBtn = new JButton("Register");
+        cancelBtn   = new JButton("Back to Login");
+        registerBtn.setFont(new Font("Arial", Font.BOLD, 13));
+        cancelBtn.setFont(new Font("Arial", Font.BOLD, 13));
+        registerBtn.setBackground(new Color(0, 122, 0));
+        registerBtn.setForeground(Color.WHITE);
+        registerBtn.setOpaque(true);
+        registerBtn.addActionListener(this);
+        cancelBtn.addActionListener(this);
+        btnPanel.add(registerBtn);
+        btnPanel.add(cancelBtn);
+        mainPanel.add(btnPanel, BorderLayout.SOUTH);
+
+        getContentPane().add(mainPanel);
+    }
+
+    private JLabel boldLabel(String text) {
+        JLabel l = new JLabel(text);
+        l.setFont(new Font("Arial", Font.BOLD, 13));
+        return l;
+    }
+
+    private JTextField textField() {
+        JTextField f = new JTextField(20);
+        f.setFont(new Font("Arial", Font.PLAIN, 13));
+        return f;
+    }
+
+    // ── Action handling ────────────────────────────────────────────────────────
+    public void actionPerformed(ActionEvent ae) {
+
+        if (ae.getSource() == cancelBtn) {
+            dispose();
+            new Login();
+            return;
         }
-        	
-/**********************Handle the KeyPressed Event with help of Verifier*****************/
-        	
-        	private class StrictInputVerifier extends InputVerifier {
-        	    private String validString;
 
-        	    public StrictInputVerifier(String validString) {
-        	        this.validString = validString;
-        	    }
+        if (ae.getSource() == registerBtn) {
+            String name        = nameField.getText().trim();
+            String voterId     = voterIdField.getText().trim();
+            String password    = new String(passwordField.getPassword()).trim();
+            String email       = emailField.getText().trim();
+            String phone       = phoneField.getText().trim();
+            String address     = addressField.getText().trim();
+            String dob         = dobField.getText().trim();
+            String nationality = (String) nationalityCombo.getSelectedItem();
 
-        	    public boolean verify(JComponent input) {
-        	    	System.out.println("FD");
-        	        JTextField textField = (JTextField) input;
-        	        boolean retCode = false;
-        	        try {
-        	        	Integer.parseInt(textField.getText());
-        	        	retCode = true;
-        	        }
-        	        catch(Exception e) {
-        	        	
-        	        }
-        	        return retCode;
-        	        
-        	        }
-        	}
- }
+            // ── Validation ──────────────────────────────────────────────────
+            if (name.isEmpty() || voterId.isEmpty() || password.isEmpty() || email.isEmpty()) {
+                JOptionPane.showMessageDialog(this,
+                    "Full Name, Voter ID, Password, and Email are required.",
+                    "Validation Error", JOptionPane.WARNING_MESSAGE);
+                return;
+            }
+            if (!email.contains("@") || !email.contains(".")) {
+                JOptionPane.showMessageDialog(this,
+                    "Please enter a valid email address.",
+                    "Validation Error", JOptionPane.WARNING_MESSAGE);
+                return;
+            }
+            if (password.length() < 4) {
+                JOptionPane.showMessageDialog(this,
+                    "Password must be at least 4 characters.",
+                    "Validation Error", JOptionPane.WARNING_MESSAGE);
+                return;
+            }
 
+            try {
+                // ── Check Voter ID uniqueness ───────────────────────────────
+                ResultSet rs = stmt.executeQuery(
+                    "SELECT voter_id FROM Voter WHERE voter_id='" + voterId + "'");
+                if (rs.next()) {
+                    JOptionPane.showMessageDialog(this,
+                        "Voter ID '" + voterId + "' is already registered.\n"
+                        + "Please use a different Voter ID.",
+                        "Voter ID Already Taken", JOptionPane.ERROR_MESSAGE);
+                    voterIdField.setText("");
+                    voterIdField.requestFocus();
+                    return;
+                }
 
+                // ── Insert into Voter table ─────────────────────────────────
+                String sql =
+                    "INSERT INTO Voter "
+                    + "(voter_id, password, full_name, email, phone, address, dob, nationality, has_voted) "
+                    + "VALUES ('"
+                    + voterId     + "', '"
+                    + password    + "', '"
+                    + name        + "', '"
+                    + email       + "', '"
+                    + phone       + "', '"
+                    + address     + "', '"
+                    + dob         + "', '"
+                    + nationality + "', 0)";
+                stmt.executeUpdate(sql);
 
+                JOptionPane.showMessageDialog(this,
+                    "Registration Successful!\n\n"
+                    + "Voter ID : " + voterId + "\n"
+                    + "Name     : " + name    + "\n\n"
+                    + "Please login with your Voter ID and Password to cast your vote.",
+                    "Registration Complete", JOptionPane.INFORMATION_MESSAGE);
+                dispose();
+                new Login();
+
+            } catch (SQLException e) {
+                JOptionPane.showMessageDialog(this,
+                    "Database error during registration:\n" + e.getMessage(),
+                    "DB Error", JOptionPane.ERROR_MESSAGE);
+            }
+        }
+    }
+
+    public static void main(String[] args) {
+        SwingUtilities.invokeLater(() -> new Register());
+    }
+}
